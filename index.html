@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>森の栗投げタイピング：ツキノワグマ撃退ゲーム v3</title>
+<style>
+  :root {
+    --bg-forest-dark: #172a1c;
+    --cream: #fdf8ee;
+    --cream-soft: #f3ead6;
+    --wood-dark: #4a2e19;
+    --wood-mid: #754927;
+    --wood-light: #a66c3e;
+    --accent-orange: #e66a22;
+    --accent-gold: #f5b935;
+    --accent-green: #3ea355;
+    --accent-red: #d93829;
+    --text-main: #2c1e12;
+    --text-muted: #6e5a47;
+    --shadow-lg: 0 14px 36px rgba(10, 20, 12, 0.45);
+    --shadow-md: 0 6px 18px rgba(10, 20, 12, 0.3);
+    --vvh: 100vh;
+    --vv-top: 0px;
+  }
+  @supports (height: 100dvh) { :root { --vvh: 100dvh; } }
+
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
+
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-forest-dark);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    color: var(--text-main);
+    touch-action: manipulation;
+  }
+  button, .btn, .btn-mini, .diff-btn, .vkey, .stage-wrap, .typing-panel { touch-action: manipulation; -webkit-touch-callout: none; }
+
+  #app {
+    position: fixed; top: var(--vv-top, 0px); left: 0; width: 100%; height: var(--vvh, 100vh);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #2d5436 0%, #162b1b 75%, #0d1a10 100%);
+    overflow: hidden;
+  }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; overflow: hidden; }
+  .screen.active { display: flex; }
+
+  /* ===== Title ===== */
+  .title-card {
+    width: min(860px, 95vw); max-height: calc(var(--vvh, 100vh) - 24px);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, var(--cream) 0%, var(--cream-soft) 100%);
+    border: 5px solid var(--wood-mid); border-radius: 26px; box-shadow: var(--shadow-lg);
+    padding: 22px 30px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .title-header { text-align: center; }
+  .title-badge { display: inline-block; background: var(--accent-green); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; padding: 4px 14px; border-radius: 999px; margin-bottom: 8px; }
+  .title-main { margin: 0; font-size: clamp(22px, 3.6vw, 38px); font-weight: 900; color: var(--wood-dark); line-height: 1.25; text-shadow: 0 2px 0 rgba(255,255,255,0.8); }
+  .title-sub { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); font-weight: 600; }
+  .title-visual { width: 100%; max-width: 520px; height: 130px; flex-shrink: 0; background: linear-gradient(180deg, #98c9a3 0%, #5c9668 68%, #4d7041 68%, #3c5933 100%); border-radius: 18px; border: 3px solid var(--wood-light); overflow: hidden; box-shadow: inset 0 4px 12px rgba(0,0,0,0.18); }
+  .title-visual svg { width: 100%; height: 100%; display: block; }
+
+  .section-label { width: 100%; font-size: 13px; font-weight: 800; color: var(--wood-mid); margin: 2px 0 -4px; }
+  .choice-grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .diff-btn {
+    background: #fff; border: 3px solid #d9cbb6; border-radius: 16px; padding: 10px 10px; cursor: pointer; text-align: center;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    font-family: inherit; color: var(--text-main);
+  }
+  .diff-btn:hover { transform: translateY(-2px); border-color: var(--wood-light); }
+  .diff-btn.selected { background: #fff7e6; border-color: var(--accent-orange); box-shadow: 0 0 0 3px rgba(230, 106, 34, 0.22); }
+  .diff-name { font-size: 16px; font-weight: 800; margin-bottom: 4px; color: var(--wood-dark); }
+  .diff-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+  .title-info-box { width: 100%; background: rgba(117, 73, 39, 0.08); border: 1px dashed var(--wood-light); border-radius: 14px; padding: 10px 16px; font-size: 13px; line-height: 1.6; color: var(--wood-dark); }
+  .goal-note { font-weight: 800; color: #9c3807; }
+  .ime-note { font-weight: 700; color: #b43c12; }
+
+  .title-actions { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 14px; font-family: inherit; font-weight: 800; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:active { transform: translateY(2px); }
+  .btn-primary { background: linear-gradient(180deg, #f37f2e 0%, #d95716 100%); color: #fff; font-size: 20px; padding: 14px 40px; box-shadow: 0 5px 0 #9c3807, var(--shadow-md); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-secondary { background: #fff; color: var(--wood-dark); border: 2px solid var(--wood-light); font-size: 15px; padding: 11px 18px; box-shadow: 0 3px 0 #c9b59a; }
+  .btn-secondary:hover { background: #faf3e6; }
+
+  /* ===== Play ===== */
+  #screen-play { padding: 10px 14px 12px; justify-content: space-between; gap: 8px; }
+  .hud-bar {
+    width: min(1080px, 100%); background: rgba(253, 248, 238, 0.94); border: 3px solid var(--wood-mid); border-radius: 16px;
+    padding: 7px 14px; box-shadow: var(--shadow-md); display: flex; align-items: center; justify-content: space-between;
+    gap: 8px 12px; flex-wrap: wrap; flex-shrink: 0; z-index: 5;
+  }
+  .hud-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hud-stat { display: flex; flex-direction: column; min-width: 52px; }
+  .hud-label { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; white-space: nowrap; }
+  .hud-value { font-size: 19px; font-weight: 900; color: var(--wood-dark); font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+  .hud-value.combo-hot { color: var(--accent-orange); }
+  .hud-value.goal { color: #9c3807; }
+  .life-hearts { display: flex; align-items: center; gap: 3px; font-size: 18px; line-height: 1; }
+  .heart { transition: transform 0.2s ease, opacity 0.2s ease; }
+  .heart.lost { opacity: 0.22; filter: grayscale(1); transform: scale(0.85); }
+  .danger-meter-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 100px; }
+  .danger-meter-track { width: 110px; height: 11px; background: #dfd3be; border-radius: 999px; overflow: hidden; border: 1px solid #b8a386; }
+  .danger-meter-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #e03d2b 0%, #f5b935 50%, #3ea355 100%); transition: width 0.08s linear; }
+  .hud-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn-mini { background: #f5ebd9; border: 2px solid var(--wood-light); color: var(--wood-dark); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .btn-mini:hover { background: #ebdcc1; }
+  .btn-mini.active-toggle { background: #ffe8cc; border-color: var(--accent-orange); color: #9c3807; }
+
+  .stage-wrap { position: relative; width: min(1080px, 100%); flex: 1 1 auto; min-height: 120px; border-radius: 18px; border: 4px solid var(--wood-mid); overflow: hidden; box-shadow: var(--shadow-lg); background: #1b3622; }
+  #game-canvas { width: 100%; height: 100%; display: block; }
+
+  .typing-panel {
+    width: min(920px, 100%); background: rgba(253, 248, 238, 0.97); border: 4px solid var(--wood-mid); border-radius: 20px;
+    padding: 12px 18px; box-shadow: var(--shadow-lg); text-align: center; position: relative; flex-shrink: 0;
+    transition: border-color 0.12s ease, background 0.12s ease; z-index: 5;
+  }
+  .typing-panel.error-flash { border-color: var(--accent-red); background: #fff0ee; animation: shake 0.24s ease; }
+  .typing-panel.word-clear-flash { border-color: var(--accent-green); background: #effcf1; }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 50%{transform:translateX(8px);} 75%{transform:translateX(-5px);} }
+
+  .word-kana { font-size: 14px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.08em; min-height: 20px; }
+  .word-display { font-size: clamp(20px, 3.2vw, 32px); font-weight: 900; color: var(--wood-dark); margin: 2px 0 6px; line-height: 1.2; overflow-wrap: anywhere; }
+  .romaji-guide {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: clamp(18px, 2.6vw, 27px); font-weight: 800; letter-spacing: 0.06em; padding: 7px 12px;
+    background: #efe6d4; border-radius: 12px; display: inline-block; min-width: min(460px, 100%); max-width: 100%;
+    border: 2px solid #d6c5ab; overflow-wrap: anywhere; line-height: 1.25; transition: background 0.12s, border-color 0.12s;
+  }
+  #app.mode-kana .romaji-guide { font-family: inherit; letter-spacing: 0.1em; }
+  .romaji-guide.ready { background: #e3f6e6; border-color: var(--accent-green); }
+  .romaji-typed { color: var(--accent-green); }
+  .romaji-current { color: var(--accent-orange); text-decoration: underline; text-underline-offset: 4px; }
+  .romaji-current.miss { color: var(--accent-red); background: rgba(217, 56, 41, 0.16); border-radius: 4px; }
+  .romaji-rest { color: #7d6d5a; }
+  .enter-hint { font-size: 13px; font-weight: 800; color: var(--text-muted); min-height: 18px; margin-top: 4px; }
+  .enter-hint.ready { color: #1f7a35; }
+  .enter-hint.error { color: var(--accent-red); }
+
+  .mobile-input-bar { margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+  #typing-form { flex: 1 1 auto; max-width: 420px; margin: 0; display: flex; }
+  #typing-input {
+    width: 100%; height: 40px; padding: 6px 12px; font-size: 16px; /* iOS自動ズーム防止 */
+    font-weight: 700; font-family: inherit; color: var(--wood-dark); background: #fff;
+    border: 2px solid var(--wood-light); border-radius: 12px; outline: none; text-align: center;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  #typing-input:focus { border-color: var(--accent-orange); background: #fffdf8; box-shadow: 0 0 0 3px rgba(230, 106, 34, 0.22); }
+  #typing-input::placeholder { color: #8c7760; font-size: 13px; font-weight: 700; }
+  .btn-throw { background: linear-gradient(180deg, #f37f2e 0%, #d95716 100%); color: #fff; border: none; border-radius: 12px; height: 40px; padding: 0 14px; font-size: 15px; font-weight: 900; font-family: inherit; box-shadow: 0 3px 0 #9c3807; cursor: pointer; white-space: nowrap; }
+  .btn-throw:active { transform: translateY(2px); box-shadow: 0 1px 0 #9c3807; }
+
+  /* 即時モード(PC)のみ入力欄を不可視化。Enter/かなモードは常に表示 */
+  #app.desktop-layout.mode-instant .mobile-input-bar { margin-top: 0; height: 0; overflow: hidden; }
+  #app.desktop-layout.mode-instant #typing-input { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0.01; }
+  #app.mode-instant #btn-throw { display: none; }
+  #app:not(.mode-instant) #btn-vkbd-toggle, #app:not(.mode-instant) .virtual-qwerty { display: none !important; }
+  #app.mode-kana .word-kana { display: none; }
+
+  .virtual-qwerty { display: none; flex-direction: column; gap: 5px; margin-top: 8px; width: 100%; padding: 6px 4px 2px; border-top: 2px dashed #dfd1bc; }
+  .virtual-qwerty.open { display: flex; }
+  .vk-row { display: flex; justify-content: center; gap: 4px; width: 100%; }
+  .vkey { flex: 1 1 0; max-width: 44px; min-width: 0; height: 38px; border: 1px solid #c9b59a; border-bottom: 3px solid #a89173; border-radius: 8px; background: #fff; color: var(--wood-dark); font-family: "SFMono-Regular", Consolas, monospace; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; text-transform: uppercase; transition: transform 0.06s, background 0.06s; }
+  .vkey.next-hint { background: #fff3dd; border-color: var(--accent-orange); color: #c24b0a; }
+  .vkey:active, .vkey.pressed { transform: translateY(2px); background: #ffe0b8; border-bottom-width: 1px; }
+
+  .ime-toast { position: absolute; top: -42px; left: 50%; transform: translateX(-50%) translateY(8px); background: #c92a1d; color: #fff; font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 999px; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; z-index: 20; }
+  .ime-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(12, 24, 15, 0.72); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+  .modal-backdrop.active { display: flex; }
+  .modal-card { width: min(420px, 92vw); max-height: calc(var(--vvh, 100vh) - 32px); overflow-y: auto; background: var(--cream); border: 4px solid var(--wood-mid); border-radius: 22px; padding: 24px 22px; text-align: center; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 14px; }
+  .modal-title { margin: 0; font-size: 26px; font-weight: 900; color: var(--wood-dark); }
+  .modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+
+  /* ===== Result ===== */
+  .result-card { width: min(640px, 94vw); max-height: calc(var(--vvh, 100vh) - 24px); overflow-y: auto; -webkit-overflow-scrolling: touch; background: linear-gradient(180deg, var(--cream) 0%, var(--cream-soft) 100%); border: 5px solid var(--wood-mid); border-radius: 26px; padding: 22px 24px; box-shadow: var(--shadow-lg); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .result-title { margin: 0; font-size: 26px; font-weight: 900; color: var(--wood-dark); }
+  .result-title.clear { color: #c25a0b; }
+  .rank-badge { width: 82px; height: 82px; border-radius: 50%; background: linear-gradient(135deg, #ffd15c 0%, #e08b1b 100%); color: #fff; font-size: 44px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 4px solid #fff; box-shadow: 0 6px 18px rgba(180, 100, 10, 0.4); text-shadow: 0 2px 4px rgba(0,0,0,0.25); flex-shrink: 0; }
+  .result-stats { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .result-box { background: #fff; border: 2px solid #dfd1bc; border-radius: 14px; padding: 10px 8px; }
+  .result-box-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .result-box-val { font-size: 21px; font-weight: 900; color: var(--wood-dark); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 640px) {
+    .screen { padding: 8px; }
+    .title-card { width: 100%; border-width: 4px; border-radius: 20px; padding: 14px 14px 18px; gap: 9px; }
+    .title-badge { font-size: 11px; padding: 3px 10px; margin-bottom: 4px; }
+    .title-main { font-size: 20px; }
+    .title-sub { font-size: 12px; }
+    .title-visual { height: 92px; border-radius: 14px; }
+    .choice-grid { grid-template-columns: 1fr; gap: 7px; }
+    .diff-btn { padding: 8px 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; }
+    .diff-name { font-size: 15px; margin-bottom: 0; white-space: nowrap; }
+    .diff-desc { font-size: 11px; text-align: right; }
+    .title-info-box { padding: 8px 12px; font-size: 12px; line-height: 1.5; }
+    .btn-primary { font-size: 17px; padding: 12px 24px; width: 100%; }
+    .btn-secondary { font-size: 14px; padding: 10px 14px; }
+    #screen-play { padding: 6px; gap: 6px; }
+    .hud-bar { padding: 6px 8px; border-width: 2px; border-radius: 12px; gap: 6px; }
+    .hud-group { gap: 8px; }
+    .hud-stat { min-width: 40px; }
+    .hud-label { font-size: 10px; }
+    .hud-value { font-size: 15px; }
+    .life-hearts { font-size: 15px; gap: 2px; }
+    .danger-meter-wrap { min-width: 76px; }
+    .danger-meter-track { width: 76px; height: 9px; }
+    .btn-mini { padding: 5px 8px; font-size: 11px; }
+    .stage-wrap { border-width: 3px; border-radius: 14px; }
+    .typing-panel { border-width: 3px; border-radius: 16px; padding: 8px 10px 10px; }
+    .word-kana { font-size: 12px; min-height: 16px; }
+    .word-display { font-size: clamp(18px, 5.2vw, 24px); margin: 2px 0 4px; }
+    .romaji-guide { font-size: clamp(16px, 4.8vw, 22px); padding: 6px 8px; min-width: 0; width: 100%; }
+    #typing-input { height: 38px; }
+    .btn-throw { height: 38px; padding: 0 10px; font-size: 14px; }
+    .vkey { height: 36px; font-size: 14px; }
+    .result-stats { grid-template-columns: repeat(2, 1fr); }
+    .result-card { padding: 16px 14px; gap: 10px; }
+  }
+
+  #app.vv-compact #screen-play { padding: 4px 6px 6px; gap: 4px; }
+  #app.vv-compact .hud-bar { padding: 4px 8px; gap: 4px 8px; }
+  #app.vv-compact .hud-value { font-size: 14px; }
+  #app.vv-compact .typing-panel { padding: 6px 10px 8px; }
+  #app.vv-compact .word-display { font-size: 18px; margin: 1px 0 3px; }
+  #app.vv-compact .romaji-guide { font-size: 16px; padding: 4px 8px; }
+  #app.vv-compact .enter-hint { min-height: 0; font-size: 12px; margin-top: 2px; }
+  #app.vv-compact #typing-input, #app.vv-compact .btn-throw { height: 34px; }
+  #app.vv-ultra-compact .hud-label { display: none; }
+  #app.vv-ultra-compact .hud-bar { flex-wrap: nowrap; overflow-x: auto; padding: 3px 6px; }
+  #app.vv-ultra-compact .stage-wrap { min-height: 54px; }
+  #app.vv-ultra-compact .word-kana { display: none; }
+  #app.vv-ultra-compact .typing-panel { padding: 4px 8px 6px; }
+  #app.vv-ultra-compact .vkey { height: 30px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app" class="mode-instant">
+  <!-- ===== タイトル画面 ===== -->
+  <section id="screen-title" class="screen active">
+    <div class="title-card">
+      <div class="title-header">
+        <div class="title-badge">FOREST TYPING DEFENSE</div>
+        <h1 class="title-main">森の栗投げタイピング<br>ツキノワグマ撃退ゲーム</h1>
+        <p class="title-sub">迫りくるツキノワグマに、タイピングで栗を投げて森の奥へ追い返そう！</p>
+      </div>
+
+      <div class="title-visual" aria-hidden="true">
+        <svg viewBox="0 0 520 150">
+          <polygon points="45,105 70,35 95,105" fill="#2e5c39"/>
+          <polygon points="105,105 135,20 165,105" fill="#234a2d"/>
+          <polygon points="360,105 390,25 420,105" fill="#234a2d"/>
+          <polygon points="425,105 452,40 480,105" fill="#2e5c39"/>
+          <g transform="translate(345, 76)">
+            <ellipse cx="0" cy="40" rx="44" ry="8" fill="rgba(0,0,0,0.2)"/>
+            <circle cx="-26" cy="-34" r="11" fill="#1e1e24"/><circle cx="26" cy="-34" r="11" fill="#1e1e24"/>
+            <circle cx="-26" cy="-34" r="5" fill="#4f3d35"/><circle cx="26" cy="-34" r="5" fill="#4f3d35"/>
+            <ellipse cx="0" cy="8" rx="42" ry="34" fill="#1e1e24"/>
+            <path d="M -22 6 Q 0 26 22 6 Q 0 16 -22 6 Z" fill="#f7f1de"/>
+            <circle cx="0" cy="-18" r="28" fill="#1e1e24"/>
+            <ellipse cx="0" cy="-12" rx="13" ry="10" fill="#705948"/>
+            <ellipse cx="0" cy="-16" rx="6" ry="4" fill="#111"/>
+            <circle cx="-11" cy="-23" r="3.2" fill="#fff"/><circle cx="-11" cy="-23" r="1.8" fill="#111"/>
+            <circle cx="11" cy="-23" r="3.2" fill="#fff"/><circle cx="11" cy="-23" r="1.8" fill="#111"/>
+          </g>
+          <path d="M 105 104 Q 210 10 315 58" fill="none" stroke="#fff5d6" stroke-width="3" stroke-dasharray="7 6" opacity="0.8"/>
+          <g transform="translate(215, 42) rotate(-18)">
+            <path d="M 0 -15 C 14 -12 18 6 12 14 C 5 18 -5 18 -12 14 C -18 6 -14 -12 0 -15 Z" fill="#8b3f16"/>
+            <path d="M -11 9 C -4 16 4 16 11 9 C 6 13 -6 13 -11 9 Z" fill="#d9b382"/>
+          </g>
+          <g transform="translate(80, 108)">
+            <ellipse cx="0" cy="18" rx="36" ry="7" fill="rgba(0,0,0,0.22)"/>
+            <path d="M -30 -4 L 30 -4 L 22 18 L -22 18 Z" fill="#a66c3e" stroke="#6e421f" stroke-width="3"/>
+            <circle cx="-12" cy="-6" r="9" fill="#8b3f16"/><circle cx="2" cy="-9" r="9" fill="#7a3410"/><circle cx="14" cy="-5" r="9" fill="#99481d"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="section-label">① 難易度</div>
+      <div class="choice-grid" role="radiogroup" aria-label="難易度選択">
+        <button type="button" class="diff-btn" data-diff="easy">
+          <div class="diff-name">🌿 のんびり森</div>
+          <div class="diff-desc">短い言葉から始まる・熊ゆっくり<br>ライフ 5 / 初心者向け</div>
+        </button>
+        <button type="button" class="diff-btn selected" data-diff="normal">
+          <div class="diff-name">🌰 ふつう森</div>
+          <div class="diff-desc">単語→短文→長文へ段々難しく<br>ライフ 3 / 標準</div>
+        </button>
+        <button type="button" class="diff-btn" data-diff="hard">
+          <div class="diff-name">⛰️ けもの道</div>
+          <div class="diff-desc">最初から文章・素早い熊<br>ライフ 3 / 上級者向け</div>
+        </button>
+      </div>
+
+      <div class="section-label">② 入力方式</div>
+      <div class="choice-grid" role="radiogroup" aria-label="入力方式選択">
+        <button type="button" class="diff-btn mode-btn" data-mode="instant">
+          <div class="diff-name">⚡ ローマ字・即時</div>
+          <div class="diff-desc">1打ごとに判定<br>PCキーボード・画面キー向け</div>
+        </button>
+        <button type="button" class="diff-btn mode-btn" data-mode="enter">
+          <div class="diff-name">⏎ ローマ字・Enter確定</div>
+          <div class="diff-desc">打ってEnterで投げる<br>スマホ推奨（文字がたまらない）</div>
+        </button>
+        <button type="button" class="diff-btn mode-btn" data-mode="kana">
+          <div class="diff-name">👆 ひらがな・フリック</div>
+          <div class="diff-desc">ひらがなで入力して確定<br>日本語キーボードで</div>
+        </button>
+      </div>
+
+      <div class="title-info-box">
+        <div class="goal-note">🏁 クリア条件：全5ステージの熊を追い返し、最後に現れる「森のヌシ」を撃退すればクリア！ライフが0でゲームオーバー。</div>
+        <div><strong>遊び方：</strong>正しく打つたびに小栗、お題を打ち切ると大栗が命中。熊のHP（🌰あと◯個）を0にすると撃退です。ステージが進むほどお題が長く、熊が速くなります。</div>
+        <div class="ime-note">※「即時」はPCなら半角英数（直接入力）推奨。</div>
+        <div><strong>操作：</strong>Enter / Space で開始 ・ Esc で一時停止</div>
+      </div>
+
+      <div class="title-actions">
+        <button type="button" id="btn-sound-title" class="btn btn-secondary">🔊 サウンド: ON</button>
+        <button type="button" id="btn-start" class="btn btn-primary">ゲームスタート (Enter)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== プレイ画面 ===== -->
+  <section id="screen-play" class="screen">
+    <header class="hud-bar">
+      <div class="hud-group">
+        <div class="hud-stat"><span class="hud-label">スコア</span><span id="hud-score" class="hud-value">0</span></div>
+        <div class="hud-stat"><span class="hud-label">ステージ</span><span id="hud-stage" class="hud-value">1/5</span></div>
+        <div class="hud-stat"><span class="hud-label">クリアまで</span><span id="hud-goal" class="hud-value goal">あと11頭</span></div>
+        <div class="hud-stat"><span class="hud-label">コンボ</span><span id="hud-combo" class="hud-value">0</span></div>
+        <div class="hud-stat"><span class="hud-label">時間</span><span id="hud-time" class="hud-value">00:00</span></div>
+      </div>
+      <div class="hud-group">
+        <div class="danger-meter-wrap">
+          <span class="hud-label">防衛ライン余裕</span>
+          <div class="danger-meter-track"><div id="hud-distance-fill" class="danger-meter-fill"></div></div>
+        </div>
+        <div class="hud-stat"><span class="hud-label">ライフ</span><div id="hud-life" class="life-hearts" aria-label="残りライフ"></div></div>
+      </div>
+      <div class="hud-controls">
+        <button type="button" id="btn-vkbd-toggle" class="btn-mini" aria-pressed="false">⌨️ 画面キー: OFF</button>
+        <button type="button" id="btn-sound-play" class="btn-mini">🔊 ON</button>
+        <button type="button" id="btn-pause" class="btn-mini">⏸ 停止</button>
+      </div>
+    </header>
+
+    <div id="stage-wrap" class="stage-wrap"><canvas id="game-canvas"></canvas></div>
+
+    <div id="typing-panel" class="typing-panel">
+      <div id="ime-toast" class="ime-toast" role="alert">⚠️ 日本語入力(IME)がONです！半角英数（直接入力）をおすすめします</div>
+      <div id="word-kana" class="word-kana"></div>
+      <div id="word-display" class="word-display"></div>
+      <div id="romaji-guide" class="romaji-guide" aria-live="polite"><span class="romaji-typed"></span><span class="romaji-current"></span><span class="romaji-rest"></span></div>
+      <div id="enter-hint" class="enter-hint"></div>
+
+      <div id="mobile-input-bar" class="mobile-input-bar">
+        <form id="typing-form" autocomplete="off" novalidate>
+          <input id="typing-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ここをタップして入力" aria-label="タイピング入力欄">
+        </form>
+        <button type="button" id="btn-throw" class="btn-throw">🌰 投げる</button>
+        <button type="button" id="btn-focus-kbd" class="btn-mini">⌨️ 入力</button>
+      </div>
+
+      <div id="virtual-qwerty" class="virtual-qwerty" role="group" aria-label="画面内キーボード">
+        <div class="vk-row">
+          <button type="button" class="vkey" data-key="q">Q</button><button type="button" class="vkey" data-key="w">W</button><button type="button" class="vkey" data-key="e">E</button><button type="button" class="vkey" data-key="r">R</button><button type="button" class="vkey" data-key="t">T</button><button type="button" class="vkey" data-key="y">Y</button><button type="button" class="vkey" data-key="u">U</button><button type="button" class="vkey" data-key="i">I</button><button type="button" class="vkey" data-key="o">O</button><button type="button" class="vkey" data-key="p">P</button>
+        </div>
+        <div class="vk-row">
+          <button type="button" class="vkey" data-key="a">A</button><button type="button" class="vkey" data-key="s">S</button><button type="button" class="vkey" data-key="d">D</button><button type="button" class="vkey" data-key="f">F</button><button type="button" class="vkey" data-key="g">G</button><button type="button" class="vkey" data-key="h">H</button><button type="button" class="vkey" data-key="j">J</button><button type="button" class="vkey" data-key="k">K</button><button type="button" class="vkey" data-key="l">L</button><button type="button" class="vkey" data-key="-">-</button>
+        </div>
+        <div class="vk-row">
+          <button type="button" class="vkey" data-key="z">Z</button><button type="button" class="vkey" data-key="x">X</button><button type="button" class="vkey" data-key="c">C</button><button type="button" class="vkey" data-key="v">V</button><button type="button" class="vkey" data-key="b">B</button><button type="button" class="vkey" data-key="n">N</button><button type="button" class="vkey" data-key="m">M</button><button type="button" class="vkey" data-key="'">'</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <h2 id="pause-title" class="modal-title">⏸ 一時停止中</h2>
+        <p style="margin:0;color:var(--text-muted);font-size:14px;">深呼吸して一休み。準備ができたら再開しよう。</p>
+        <div class="modal-actions">
+          <button type="button" id="btn-resume" class="btn btn-primary" style="font-size:17px;padding:12px;">▶ 再開する (Esc)</button>
+          <button type="button" id="btn-restart-pause" class="btn btn-secondary">🔄 最初からやり直す</button>
+          <button type="button" id="btn-to-title-pause" class="btn btn-secondary">🏠 タイトルへ戻る</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== リザルト画面 ===== -->
+  <section id="screen-result" class="screen">
+    <div class="result-card">
+      <h2 id="result-title" class="result-title">森の防衛リザルト</h2>
+      <div id="result-rank" class="rank-badge">A</div>
+      <p id="result-comment" style="margin:0;font-size:15px;font-weight:700;color:var(--text-muted);"></p>
+      <div class="result-stats">
+        <div class="result-box"><div class="result-box-label">最終スコア</div><div id="res-score" class="result-box-val">0</div></div>
+        <div class="result-box"><div class="result-box-label">到達ステージ</div><div id="res-stage" class="result-box-val">1/5</div></div>
+        <div class="result-box"><div class="result-box-label">撃退した熊</div><div id="res-defeated" class="result-box-val">0 頭</div></div>
+        <div class="result-box"><div class="result-box-label">最大コンボ</div><div id="res-max-combo" class="result-box-val">0</div></div>
+        <div class="result-box"><div class="result-box-label">正確率</div><div id="res-accuracy" class="result-box-val">100%</div></div>
+        <div class="result-box"><div class="result-box-label">入力速度 (字/分)</div><div id="res-speed" class="result-box-val">0</div></div>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btn-retry" class="btn btn-primary" style="font-size:18px;padding:13px 32px;">🔄 もう一度遊ぶ</button>
+        <button type="button" id="btn-to-title-result" class="btn btn-secondary">🏠 タイトルへ戻る</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. お題辞書（4段階。ステージが進むと上の段のお題が出る）
+  //    お題を増やすときは { display: '表示', kana: 'よみ(ひらがな)' } を追加するだけ
+  // =========================================================================
+  const WORD_TIERS = {
+    // 段1: 短い単語
+    1: [
+      { display: '栗', kana: 'くり' }, { display: '熊', kana: 'くま' }, { display: '森', kana: 'もり' },
+      { display: '月', kana: 'つき' }, { display: '道', kana: 'みち' }, { display: '山', kana: 'やま' },
+      { display: '川', kana: 'かわ' }, { display: '空', kana: 'そら' }, { display: '風', kana: 'かぜ' },
+      { display: '雪', kana: 'ゆき' }, { display: '星', kana: 'ほし' }, { display: '岩', kana: 'いわ' },
+      { display: '枝', kana: 'えだ' }, { display: '根っこ', kana: 'ねっこ' }, { display: '柿', kana: 'かき' },
+      { display: '芋', kana: 'いも' }, { display: '鹿', kana: 'しか' }, { display: '猿', kana: 'さる' },
+      { display: '狐', kana: 'きつね' }, { display: 'たぬき', kana: 'たぬき' }, { display: 'うさぎ', kana: 'うさぎ' },
+      { display: 'りす', kana: 'りす' }, { display: '蜂', kana: 'はち' }, { display: '蜂蜜', kana: 'はちみつ' },
+      { display: 'どんぐり', kana: 'どんぐり' }, { display: '落ち葉', kana: 'おちば' }, { display: '木の実', kana: 'きのみ' },
+      { display: 'きのこ', kana: 'きのこ' }, { display: '紅葉', kana: 'もみじ' }, { display: '子熊', kana: 'こぐま' },
+      { display: '冬眠', kana: 'とうみん' }, { display: '足跡', kana: 'あしあと' }, { display: '足音', kana: 'あしおと' },
+      { display: '散歩', kana: 'さんぽ' }, { display: '弁当', kana: 'べんとう' }, { display: '水筒', kana: 'すいとう' },
+      { display: '地図', kana: 'ちず' }, { display: '鈴', kana: 'すず' }, { display: '笛', kana: 'ふえ' },
+      { display: '小屋', kana: 'こや' }, { display: '焚き火', kana: 'たきび' }, { display: '秋', kana: 'あき' },
+      { display: '夕日', kana: 'ゆうひ' }, { display: '朝霧', kana: 'あさぎり' }, { display: '坂道', kana: 'さかみち' },
+      { display: '切り株', kana: 'きりかぶ' }, { display: 'しっぽ', kana: 'しっぽ' }, { display: '葉っぱ', kana: 'はっぱ' },
+      { display: 'きつつき', kana: 'きつつき' }, { display: 'ふかふか', kana: 'ふかふか' }
+    ],
+    // 段2: 長めの単語・短いフレーズ
+    2: [
+      { display: '森の熊さん', kana: 'もりのくまさん' }, { display: '栗拾い', kana: 'くりひろい' },
+      { display: '焼き栗', kana: 'やきぐり' }, { display: '栗ご飯', kana: 'くりごはん' },
+      { display: 'ツキノワグマ', kana: 'つきのわぐま' }, { display: 'どんぐりころころ', kana: 'どんぐりころころ' },
+      { display: '秋の山道', kana: 'あきのやまみち' }, { display: '山のふもと', kana: 'やまのふもと' },
+      { display: '熊よけの鈴', kana: 'くまよけのすず' }, { display: '木漏れ日', kana: 'こもれび' },
+      { display: '森林浴', kana: 'しんりんよく' }, { display: '登山道', kana: 'とざんどう' },
+      { display: '山小屋', kana: 'やまごや' }, { display: '渓流釣り', kana: 'けいりゅうづり' },
+      { display: '案内板', kana: 'あんないばん' }, { display: '落ち葉の道', kana: 'おちばのみち' },
+      { display: '真っ赤な紅葉', kana: 'まっかなもみじ' }, { display: '栗のイガ', kana: 'くりのいが' },
+      { display: '大きな足跡', kana: 'おおきなあしあと' }, { display: '秋の夕暮れ', kana: 'あきのゆうぐれ' },
+      { display: '月夜の晩', kana: 'つきよのばん' }, { display: '山ぶどう', kana: 'やまぶどう' },
+      { display: '熊の親子', kana: 'くまのおやこ' }, { display: '冬ごもり', kana: 'ふゆごもり' },
+      { display: '蜂蜜の壺', kana: 'はちみつのつぼ' }, { display: '森の番人', kana: 'もりのばんにん' },
+      { display: '見張り台', kana: 'みはりだい' }, { display: '双眼鏡', kana: 'そうがんきょう' },
+      { display: '懐中電灯', kana: 'かいちゅうでんとう' }, { display: '熊注意', kana: 'くまちゅうい' },
+      { display: '猟師さん', kana: 'りょうしさん' }, { display: '山菜採り', kana: 'さんさいとり' },
+      { display: '茂みの奥', kana: 'しげみのおく' }, { display: 'ほっと一息', kana: 'ほっとひといき' },
+      { display: '栗まんじゅう', kana: 'くりまんじゅう' }, { display: 'モンブラン', kana: 'もんぶらん' },
+      { display: '甘栗', kana: 'あまぐり' }, { display: '渋皮煮', kana: 'しぶかわに' },
+      { display: '栗の木', kana: 'くりのき' }, { display: '大きな栗の木', kana: 'おおきなくりのき' },
+      { display: '真っ白な月', kana: 'まっしろなつき' }, { display: 'きつつきの家', kana: 'きつつきのいえ' }
+    ],
+    // 段3: 短文
+    3: [
+      { display: '熊よけの鈴を鳴らす', kana: 'くまよけのすずをならす' },
+      { display: '栗をたくさん拾った', kana: 'くりをたくさんひろった' },
+      { display: '胸の白い三日月模様', kana: 'むねのしろいみかづきもよう' },
+      { display: '森の奥へ帰りなさい', kana: 'もりのおくへかえりなさい' },
+      { display: '落ち葉をふみしめて歩く', kana: 'おちばをふみしめてあるく' },
+      { display: '焼き栗のいい匂い', kana: 'やきぐりのいいにおい' },
+      { display: '山の天気は変わりやすい', kana: 'やまのてんきはかわりやすい' },
+      { display: '熊に出会ったら慌てない', kana: 'くまにであったらあわてない' },
+      { display: '背中を見せずに下がる', kana: 'せなかをみせずにさがる' },
+      { display: '栗ご飯をおかわり', kana: 'くりごはんをおかわり' },
+      { display: '夕焼け空にカラスが鳴く', kana: 'ゆうやけぞらにからすがなく' },
+      { display: '子熊のそばには母熊', kana: 'こぐまのそばにはははぐま' },
+      { display: 'どんぐりを拾い集める', kana: 'どんぐりをひろいあつめる' },
+      { display: '紅葉狩りに出かけよう', kana: 'もみじがりにでかけよう' },
+      { display: '山小屋で一休み', kana: 'やまごやでひとやすみ' },
+      { display: '月明かりのけもの道', kana: 'つきあかりのけものみち' },
+      { display: '冬眠前の腹ごしらえ', kana: 'とうみんまえのはらごしらえ' },
+      { display: '川で魚をとる熊', kana: 'かわでさかなをとるくま' },
+      { display: '栗のイガに気をつけて', kana: 'くりのいがにきをつけて' },
+      { display: '森の平和を守ろう', kana: 'もりのへいわをまもろう' },
+      { display: '秋風が木の葉を揺らす', kana: 'あきかぜがこのはをゆらす' },
+      { display: '蜂蜜をなめる子熊', kana: 'はちみつをなめるこぐま' },
+      { display: 'ふっくら美味しい焼き栗', kana: 'ふっくらおいしいやきぐり' },
+      { display: '栗の実がぽとりと落ちた', kana: 'くりのみがぽとりとおちた' },
+      { display: '木漏れ日の森を歩く', kana: 'こもれびのもりをあるく' },
+      { display: 'しっぽを振るたぬき', kana: 'しっぽをふるたぬき' },
+      { display: '朝霧の立ちこめる谷', kana: 'あさぎりのたちこめるたに' },
+      { display: '焚き火で手を温める', kana: 'たきびでてをあたためる' }
+    ],
+    // 段4: 長文
+    4: [
+      { display: 'ツキノワグマに栗を投げて撃退', kana: 'つきのわぐまにくりをなげてげきたい' },
+      { display: '真っ赤なもみじといちょうのじゅうたん', kana: 'まっかなもみじといちょうのじゅうたん' },
+      { display: '案内板を見て森林散歩しよう', kana: 'あんないばんをみてしんりんさんぽしよう' },
+      { display: '巨大なツキノワグマが迫ってくる', kana: 'きょだいなつきのわぐまがせまってくる' },
+      { display: '瞬間的に栗を投げつける作戦', kana: 'しゅんかんてきにくりをなげつけるさくせん' },
+      { display: '小さな栗でも諦めずに投げ続けろ', kana: 'ちいさなくりでもあきらめずになげつづけろ' },
+      { display: '月明かりに照らされたけもの道', kana: 'つきあかりにてらされたけものみち' },
+      { display: '熊よけの鈴を鳴らしながら山道を歩く', kana: 'くまよけのすずをならしながらやまみちをあるく' },
+      { display: '栗拾いに夢中で熊に気づかなかった', kana: 'くりひろいにむちゅうでくまにきづかなかった' },
+      { display: '冬眠前の熊はたくさん食べて太る', kana: 'とうみんまえのくまはたくさんたべてふとる' },
+      { display: '山小屋のストーブで焼き栗を作る', kana: 'やまごやのすとーぶでやきぐりをつくる' },
+      { display: '森の奥から大きな足音が近づいてくる', kana: 'もりのおくからおおきなあしおとがちかづいてくる' },
+      { display: '落ち葉の上にどんぐりが転がっている', kana: 'おちばのうえにどんぐりがころがっている' },
+      { display: '熊に出会ったら静かにゆっくり離れよう', kana: 'くまにであったらしずかにゆっくりはなれよう' },
+      { display: '秋の森は木の実がいっぱいでにぎやか', kana: 'あきのもりはきのみがいっぱいでにぎやか' },
+      { display: '栗のイガは手袋をはめて拾いましょう', kana: 'くりのいがはてぶくろをはめてひろいましょう' },
+      { display: '夕暮れまでに山を下りて家に帰ろう', kana: 'ゆうぐれまでにやまをおりていえにかえろう' },
+      { display: '胸に三日月の模様があるからツキノワグマ', kana: 'むねにみかづきのもようがあるからつきのわぐま' },
+      { display: '森の平和は栗投げ名人が守る', kana: 'もりのへいわはくりなげめいじんがまもる' },
+      { display: '焚き火を囲んで栗を焼きながら語り合う', kana: 'たきびをかこんでくりをやきながらかたりあう' }
+    ]
+  };
+
+  // =========================================================================
+  // 2. ローマ字変換テーブル・判定ロジック（DOMに依存しない純粋ロジック）
+  // =========================================================================
+  const KANA_ROMAJI_MAP = {
+    'あ':['a'],'い':['i','yi'],'う':['u','wu','whu'],'え':['e'],'お':['o'],
+    'か':['ka','ca'],'き':['ki'],'く':['ku','cu','qu'],'け':['ke'],'こ':['ko','co'],
+    'さ':['sa'],'し':['si','shi','ci'],'す':['su'],'せ':['se','ce'],'そ':['so'],
+    'た':['ta'],'ち':['ti','chi'],'つ':['tu','tsu'],'て':['te'],'と':['to'],
+    'な':['na'],'に':['ni'],'ぬ':['nu'],'ね':['ne'],'の':['no'],
+    'は':['ha'],'ひ':['hi'],'ふ':['hu','fu'],'へ':['he'],'ほ':['ho'],
+    'ま':['ma'],'み':['mi'],'む':['mu'],'め':['me'],'も':['mo'],
+    'や':['ya'],'ゆ':['yu'],'よ':['yo'],
+    'ら':['ra'],'り':['ri'],'る':['ru'],'れ':['re'],'ろ':['ro'],
+    'わ':['wa'],'を':['wo'],'ん':['nn',"n'",'xn'],
+    'が':['ga'],'ぎ':['gi'],'ぐ':['gu'],'げ':['ge'],'ご':['go'],
+    'ざ':['za'],'じ':['zi','ji'],'ず':['zu'],'ぜ':['ze'],'ぞ':['zo'],
+    'だ':['da'],'ぢ':['di'],'づ':['du'],'で':['de'],'ど':['do'],
+    'ば':['ba'],'び':['bi'],'ぶ':['bu'],'べ':['be'],'ぼ':['bo'],
+    'ぱ':['pa'],'ぴ':['pi'],'ぷ':['pu'],'ぺ':['pe'],'ぽ':['po'],
+    'ぁ':['xa','la'],'ぃ':['xi','li','xyi','lyi'],'ぅ':['xu','lu'],'ぇ':['xe','le','xye','lye'],'ぉ':['xo','lo'],
+    'ゃ':['xya','lya'],'ゅ':['xyu','lyu'],'ょ':['xyo','lyo'],'っ':['xtu','xtsu','ltu','ltsu'],
+    'ゎ':['xwa','lwa'],'ー':['-'],
+    'きゃ':['kya'],'きぃ':['kyi'],'きゅ':['kyu'],'きぇ':['kye'],'きょ':['kyo'],
+    'しゃ':['sya','sha'],'しぃ':['syi'],'しゅ':['syu','shu'],'しぇ':['sye','she'],'しょ':['syo','sho'],
+    'ちゃ':['tya','cha','cya'],'ちぃ':['tyi','cyi'],'ちゅ':['tyu','chu','cyu'],'ちぇ':['tye','che','cye'],'ちょ':['tyo','cho','cyo'],
+    'にゃ':['nya'],'にぃ':['nyi'],'にゅ':['nyu'],'にぇ':['nye'],'にょ':['nyo'],
+    'ひゃ':['hya'],'ひぃ':['hyi'],'ひゅ':['hyu'],'ひぇ':['hye'],'ひょ':['hyo'],
+    'みゃ':['mya'],'みぃ':['myi'],'みゅ':['myu'],'みぇ':['mye'],'みょ':['myo'],
+    'りゃ':['rya'],'りぃ':['ryi'],'りゅ':['ryu'],'りぇ':['rye'],'りょ':['ryo'],
+    'ぎゃ':['gya'],'ぎぃ':['gyi'],'ぎゅ':['gyu'],'ぎぇ':['gye'],'ぎょ':['gyo'],
+    'じゃ':['zya','ja','jya'],'じぃ':['zyi','jyi'],'じゅ':['zyu','ju','jyu'],'じぇ':['zye','je','jye'],'じょ':['zyo','jo','jyo'],
+    'ぢゃ':['dya'],'ぢぃ':['dyi'],'ぢゅ':['dyu'],'ぢぇ':['dye'],'ぢょ':['dyo'],
+    'びゃ':['bya'],'びぃ':['byi'],'びゅ':['byu'],'びぇ':['bye'],'びょ':['byo'],
+    'ぴゃ':['pya'],'ぴぃ':['pyi'],'ぴゅ':['pyu'],'ぴぇ':['pye'],'ぴょ':['pyo'],
+    'ふぁ':['fa','fwa'],'ふぃ':['fi','fwi'],'ふぇ':['fe','fwe'],'ふぉ':['fo','fwo'],
+    'てぃ':['thi'],'でぃ':['dhi'],'とぅ':['twu'],'どぅ':['dwu'],
+    'ゔ':['vu'],'ゔぁ':['va'],'ゔぃ':['vi'],'ゔぇ':['ve'],'ゔぉ':['vo']
+  };
+  const PREFERRED_GUIDE = {
+    'し':'shi','ち':'chi','つ':'tsu','ふ':'fu','じ':'ji',
+    'しゃ':'sha','しゅ':'shu','しょ':'sho','ちゃ':'cha','ちゅ':'chu','ちょ':'cho',
+    'じゃ':'ja','じゅ':'ju','じょ':'jo'
+  };
+  const KANA_TO_ROMAJI_MAP = {};
+  Object.keys(KANA_ROMAJI_MAP).forEach((k) => { KANA_TO_ROMAJI_MAP[k] = PREFERRED_GUIDE[k] || KANA_ROMAJI_MAP[k][0]; });
+
+  function tokenizeKana(kana) {
+    const tokens = [];
+    let i = 0;
+    while (i < kana.length) {
+      if (i + 1 < kana.length) {
+        const two = kana.slice(i, i + 2);
+        if (KANA_ROMAJI_MAP[two]) { tokens.push(two); i += 2; continue; }
+      }
+      tokens.push(kana[i]); i += 1;
+    }
+    return tokens;
+  }
+  function isVowelOrYN(ch) { return 'aiueoyn'.includes(ch); }
+  function canCommitSingleN(nextToken) {
+    if (!nextToken) return false;
+    const c = KANA_ROMAJI_MAP[nextToken];
+    if (!c || c.length === 0) return false;
+    return c.every(r => !isVowelOrYN(r[0]));
+  }
+  function getSokuonDoublingChars(nextToken) {
+    const set = new Set();
+    if (!nextToken) return set;
+    for (const c of (KANA_ROMAJI_MAP[nextToken] || [])) {
+      if (!isVowelOrYN(c[0]) && c[0] !== '-') set.add(c[0]);
+    }
+    return set;
+  }
+  function katakanaToHiragana(str) {
+    return str.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)).replace(/ヴ/g, 'ゔ');
+  }
+  function normalizeInputToRomajiChars(rawStr) {
+    if (!rawStr) return '';
+    let s = rawStr
+      .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[ー－‐‑–—―]/g, '-')
+      .replace(/[’‘＇｀`]/g, "'");
+    s = katakanaToHiragana(s).toLowerCase();
+    let out = '';
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/^[a-z\-']$/.test(ch)) { out += ch; i += 1; continue; }
+      if (i + 1 < s.length) {
+        const two = s.slice(i, i + 2);
+        if (KANA_TO_ROMAJI_MAP[two]) { out += KANA_TO_ROMAJI_MAP[two]; i += 2; continue; }
+      }
+      if (ch === 'っ' && i + 1 < s.length) {
+        const nextTwo = i + 2 < s.length ? s.slice(i + 1, i + 3) : '';
+        const nextKey = KANA_TO_ROMAJI_MAP[nextTwo] ? nextTwo : s[i + 1];
+        const nextRomaji = KANA_TO_ROMAJI_MAP[nextKey] || (/[a-z]/.test(s[i + 1]) ? s[i + 1] : '');
+        if (nextRomaji && !isVowelOrYN(nextRomaji[0]) && nextRomaji[0] !== '-') { out += nextRomaji[0]; i += 1; continue; }
+      }
+      if (KANA_TO_ROMAJI_MAP[ch]) { out += KANA_TO_ROMAJI_MAP[ch]; i += 1; continue; }
+      i += 1;
+    }
+    return out;
+  }
+  function normalizeSingleKey(key) {
+    if (!key || key.length !== 1) return '';
+    let ch = key;
+    const code = ch.charCodeAt(0);
+    if (code >= 0xFF01 && code <= 0xFF5E) ch = String.fromCharCode(code - 0xFEE0);
+    return ch.replace(/[ー－‐‑–—―]/g, '-').replace(/[’‘＇｀`]/g, "'").toLowerCase();
+  }
+
+  function newTypingCursor(tokens) {
+    return { kanaTokens: tokens, tokenIndex: 0, currentInputBuffer: '', typedRomajiHistory: '' };
+  }
+
+  // 1文字をカーソル tp に対して判定（tp を直接更新）
+  function evaluateOn(tp, ch) {
+    const NO = { matched: false, completedWord: false };
+    if (tp.tokenIndex >= tp.kanaTokens.length) return NO;
+    const tok = tp.kanaTokens[tp.tokenIndex];
+    const nextTok = tp.kanaTokens[tp.tokenIndex + 1];
+    const advance = () => {
+      tp.typedRomajiHistory += ch; tp.currentInputBuffer = ''; tp.tokenIndex += 1;
+      return { matched: true, completedWord: tp.tokenIndex >= tp.kanaTokens.length };
+    };
+    const extend = (attempt) => {
+      tp.currentInputBuffer = attempt; tp.typedRomajiHistory += ch;
+      return { matched: true, completedWord: false };
+    };
+
+    if (tok === 'ん') {
+      const buf = tp.currentInputBuffer;
+      const attempt = buf + ch;
+      const cands = KANA_ROMAJI_MAP['ん'];
+      if (cands.includes(attempt)) return advance();
+      if (buf === 'n' && canCommitSingleN(nextTok)) {
+        const saved = [tp.tokenIndex, tp.currentInputBuffer, tp.typedRomajiHistory];
+        tp.tokenIndex += 1; tp.currentInputBuffer = '';
+        const r = evaluateOn(tp, ch);
+        if (r.matched) return r;
+        [tp.tokenIndex, tp.currentInputBuffer, tp.typedRomajiHistory] = saved;
+        return NO;
+      }
+      if (cands.some(c => c.startsWith(attempt))) return extend(attempt);
+      return NO;
+    }
+    if (tok === 'っ') {
+      const buf = tp.currentInputBuffer;
+      const attempt = buf + ch;
+      const explicit = KANA_ROMAJI_MAP['っ'];
+      if (buf === '' && nextTok && getSokuonDoublingChars(nextTok).has(ch)) {
+        tp.typedRomajiHistory += ch; tp.tokenIndex += 1; tp.currentInputBuffer = '';
+        return { matched: true, completedWord: false };
+      }
+      if (explicit.includes(attempt)) return advance();
+      if (explicit.some(c => c.startsWith(attempt))) return extend(attempt);
+      return NO;
+    }
+    const cands = KANA_ROMAJI_MAP[tok] || [tok];
+    const attempt = tp.currentInputBuffer + ch;
+    if (cands.includes(attempt)) return advance();
+    if (cands.some(c => c.startsWith(attempt))) return extend(attempt);
+    return NO;
+  }
+
+  // ローマ字文字列を頭から判定 → 何文字合っているか・完了か
+  function matchRomajiString(tokens, romaji) {
+    const tp = newTypingCursor(tokens);
+    let matched = 0;
+    let error = false;
+    for (const ch of romaji) {
+      const r = evaluateOn(tp, ch);
+      if (!r.matched) { error = true; break; }
+      matched += 1;
+    }
+    return { tp, matched, error, complete: !error && tp.tokenIndex >= tokens.length };
+  }
+
+  function getDefaultRomajiForToken(tokens, idx) {
+    const tok = tokens[idx];
+    if (tok === 'っ') {
+      const doubles = getSokuonDoublingChars(tokens[idx + 1]);
+      if (doubles.size > 0) {
+        const nd = getDefaultRomajiForToken(tokens, idx + 1);
+        if (nd && doubles.has(nd[0])) return nd[0];
+        return Array.from(doubles)[0];
+      }
+      return 'xtu';
+    }
+    if (tok === 'ん') return canCommitSingleN(tokens[idx + 1]) ? 'n' : 'nn';
+    if (PREFERRED_GUIDE[tok]) return PREFERRED_GUIDE[tok];
+    const c = KANA_ROMAJI_MAP[tok];
+    return c ? c[0] : tok;
+  }
+
+  function buildRemainingGuide(tp) {
+    const { kanaTokens, tokenIndex, currentInputBuffer } = tp;
+    if (tokenIndex >= kanaTokens.length) return '';
+    const tok = kanaTokens[tokenIndex];
+    const nextTok = kanaTokens[tokenIndex + 1];
+    let currentGuide = '';
+    if (currentInputBuffer.length > 0) {
+      if (tok === 'ん') {
+        if (currentInputBuffer === 'n') currentGuide = canCommitSingleN(nextTok) ? 'n' : 'nn';
+        else currentGuide = KANA_ROMAJI_MAP['ん'].find(c => c.startsWith(currentInputBuffer)) || 'nn';
+      } else if (tok === 'っ') {
+        currentGuide = KANA_ROMAJI_MAP['っ'].find(c => c.startsWith(currentInputBuffer)) || getDefaultRomajiForToken(kanaTokens, tokenIndex);
+      } else {
+        const cands = KANA_ROMAJI_MAP[tok] || [tok];
+        const pref = PREFERRED_GUIDE[tok];
+        currentGuide = (pref && pref.startsWith(currentInputBuffer)) ? pref : (cands.find(c => c.startsWith(currentInputBuffer)) || cands[0]);
+      }
+    } else {
+      currentGuide = getDefaultRomajiForToken(kanaTokens, tokenIndex);
+    }
+    let tail = '';
+    for (let i = tokenIndex + 1; i < kanaTokens.length; i++) tail += getDefaultRomajiForToken(kanaTokens, i);
+    return currentGuide.slice(currentInputBuffer.length) + tail;
+  }
+
+  function fullDefaultRomaji(tokens) {
+    let s = '';
+    for (let i = 0; i < tokens.length; i++) s += getDefaultRomajiForToken(tokens, i);
+    return s;
+  }
+
+  // ===LOGIC_END===
+
+  // =========================================================================
+  // 3. 効果音（Web Audio API・外部ファイル不要）
+  // =========================================================================
+  class SoundEngine {
+    constructor() { this.enabled = true; this.ctx = null; }
+    ensureContext() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+    tone(type, f0, f1, dur, vol, ramp = 'exp', delay = 0) {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      if (ramp === 'exp') osc.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.85);
+      else osc.frequency.linearRampToValueAtTime(f1, now + dur * 0.85);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.01);
+    }
+    playType() { this.tone('triangle', 640, 920, 0.055, 0.11); }
+    playMiss() { this.tone('sawtooth', 175, 115, 0.14, 0.15, 'lin'); }
+    playHit(big) { big ? this.tone('sine', 280, 85, 0.18, 0.25) : this.tone('triangle', 420, 190, 0.09, 0.12); }
+    playFlee() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone('triangle', f, f, 0.14, 0.14, 'exp', i * 0.065)); }
+    playBearAttack() { this.tone('sawtooth', 140, 52, 0.38, 0.24); }
+    playStage() { [392, 523.25, 659.25].forEach((f, i) => this.tone('square', f, f, 0.16, 0.08, 'exp', i * 0.11)); }
+    playClear() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone('triangle', f, f, 0.3, 0.16, 'exp', i * 0.12)); }
+  }
+
+  // =========================================================================
+  // 4. 難易度・ステージ設定
+  // =========================================================================
+  // tiers: 各ステージで出るお題の段（1=単語 … 4=長文）
+  const DIFFICULTY_CONFIG = {
+    easy:   { label: 'のんびり森', life: 5, baseSpeed: 4.4, stageSpeedUp: 0.12, hpAdj: -1, tiers: [1, 1, 2, 2, 3], bossHp: 5, scoreMult: 1.0 },
+    normal: { label: 'ふつう森',   life: 3, baseSpeed: 5.8, stageSpeedUp: 0.14, hpAdj: 0,  tiers: [1, 2, 2, 3, 4], bossHp: 6, scoreMult: 1.3 },
+    hard:   { label: 'けもの道',   life: 3, baseSpeed: 7.2, stageSpeedUp: 0.16, hpAdj: 1,  tiers: [2, 3, 3, 4, 4], bossHp: 8, scoreMult: 1.7 }
+  };
+  const STAGES = [
+    { name: '森の入口',       bears: 2 },
+    { name: '栗林の小道',     bears: 2 },
+    { name: 'けわしい山道',   bears: 3 },
+    { name: '月夜の尾根',     bears: 3 },
+    { name: 'ヌシの棲む奥山', bears: 1, boss: true }
+  ];
+  const TOTAL_BEARS = STAGES.reduce((a, s) => a + s.bears, 0);
+  const HP_BY_TIER = { 1: 4, 2: 3, 3: 3, 4: 2 };
+  const INPUT_MODES = {
+    instant: { placeholder: 'ここをタップして入力（1打ごとに判定）', hint: '' },
+    enter:   { placeholder: 'ローマ字で入力', hint: 'ローマ字で打って Enter（または🌰投げる）' },
+    kana:    { placeholder: 'ひらがなで入力', hint: 'ひらがなで入力して確定（または🌰投げる）' }
+  };
+  const MODE_STORAGE_KEY = 'kumauchi-input-mode';
+
+  const InputState = {
+    isMobileLayout: false,
+    isComposing: false,
+    lastHandledByKeydown: false,
+    lastKeyTime: 0,
+    virtualKeyboardOpen: false,
+    lastInputValue: ''
+  };
+
+  const state = {
+    inputMode: 'instant',
+    gameState: {
+      phase: 'title', difficulty: 'normal', score: 0, defeatedCount: 0, combo: 0, maxCombo: 0,
+      life: 3, maxLife: 3, totalKeystrokes: 0, correctKeystrokes: 0, missCount: 0, elapsedMs: 0
+    },
+    progress: { stageIdx: 0, defeatedInStage: 0, cleared: false },
+    bear: { id: 0, distance: 100, maxDistance: 100, hp: 3, maxHp: 3, speed: 5, state: 'waiting', waitMs: 0, knockbackTimerMs: 0, fleeTimerMs: 0, animTime: 0, isBoss: false },
+    projectiles: [],
+    particles: [],
+    typing: {
+      currentWord: { display: '', kana: '' },
+      kanaTokens: [], tokenIndex: 0, currentInputBuffer: '', typedRomajiHistory: '',
+      wordLockMs: 0, missFlash: false,
+      // Enter/かなモード用
+      maxProgress: 0, inError: false, ready: false, kanaMatched: 0
+    },
+    wordQueues: { 1: [], 2: [], 3: [], 4: [] },
+    lastWordKana: '',
+    stageEffects: { shakeMs: 0, shakePower: 0, hitStopMs: 0, throwAnimMs: 0, leafTime: 0, bannerMs: 0, bannerText: '', bannerSub: '' }
+  };
+
+  const sound = new SoundEngine();
+
+  // =========================================================================
+  // 5. DOM参照
+  // =========================================================================
+  const $ = (id) => document.getElementById(id);
+  const screens = { title: $('screen-title'), play: $('screen-play'), result: $('screen-result') };
+  const dom = {
+    app: $('app'),
+    diffBtns: Array.from(document.querySelectorAll('.diff-btn[data-diff]')),
+    modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
+    btnStart: $('btn-start'), btnSoundTitle: $('btn-sound-title'), btnSoundPlay: $('btn-sound-play'),
+    btnVkbdToggle: $('btn-vkbd-toggle'), btnFocusKbd: $('btn-focus-kbd'), btnThrow: $('btn-throw'), btnPause: $('btn-pause'),
+    pauseModal: $('pause-modal'), btnResume: $('btn-resume'), btnRestartPause: $('btn-restart-pause'), btnToTitlePause: $('btn-to-title-pause'),
+    btnRetry: $('btn-retry'), btnToTitleResult: $('btn-to-title-result'),
+    hudScore: $('hud-score'), hudStage: $('hud-stage'), hudGoal: $('hud-goal'), hudCombo: $('hud-combo'), hudTime: $('hud-time'),
+    hudDistanceFill: $('hud-distance-fill'), hudLife: $('hud-life'),
+    stageWrap: $('stage-wrap'), typingPanel: $('typing-panel'), typingForm: $('typing-form'), typingInput: $('typing-input'),
+    virtualQwerty: $('virtual-qwerty'), vkeys: Array.from(document.querySelectorAll('#virtual-qwerty .vkey')),
+    imeToast: $('ime-toast'), wordKana: $('word-kana'), wordDisplay: $('word-display'), romajiGuide: $('romaji-guide'), enterHint: $('enter-hint'),
+    resTitle: $('result-title'), resRank: $('result-rank'), resComment: $('result-comment'), resScore: $('res-score'), resStage: $('res-stage'),
+    resDefeated: $('res-defeated'), resMaxCombo: $('res-max-combo'), resAccuracy: $('res-accuracy'), resSpeed: $('res-speed'),
+    canvas: $('game-canvas')
+  };
+  const ctx2d = dom.canvas.getContext('2d');
+  let imeToastTimer = null, errorFlashTimer = null, wordClearFlashTimer = null;
+
+  // =========================================================================
+  // 6. レイアウト（VisualViewport連動）
+  // =========================================================================
+  function detectMobileLayout() {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const narrow = window.innerWidth <= 900;
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    InputState.isMobileLayout = Boolean(coarse || narrow || hasTouch);
+    dom.app.classList.toggle('desktop-layout', !InputState.isMobileLayout);
+  }
+  function updateVisualViewportLayout() {
+    detectMobileLayout();
+    const vv = window.visualViewport;
+    const vvHeight = vv ? vv.height : window.innerHeight;
+    const vvTop = vv ? vv.offsetTop : 0;
+    document.documentElement.style.setProperty('--vvh', `${Math.round(vvHeight)}px`);
+    document.documentElement.style.setProperty('--vv-top', `${Math.round(vvTop)}px`);
+    dom.app.classList.toggle('vv-compact', vvHeight < 460);
+    dom.app.classList.toggle('vv-ultra-compact', vvHeight < 360);
+    if (state.gameState.phase === 'playing' || state.gameState.phase === 'paused') { resizeCanvas(); renderStage(); }
+  }
+  function focusTypingInput() {
+    if (InputState.virtualKeyboardOpen) return;
+    if (state.gameState.phase !== 'playing') return;
+    try { dom.typingInput.focus({ preventScroll: true }); } catch (_) { dom.typingInput.focus(); }
+  }
+  function blurTypingInput() {
+    try { dom.typingInput.blur(); } catch (_) {}
+    dom.typingInput.value = '';
+    InputState.lastInputValue = '';
+    InputState.isComposing = false;
+  }
+  // 入力欄を空にする。変換中なら一度フォーカスを外してIMEの未確定文字を捨てる
+  function resetTypingField() {
+    const old = dom.typingInput.value;
+    const wasComposing = InputState.isComposing;
+    dom.typingInput.value = '';
+    InputState.lastInputValue = '';
+    if (wasComposing) {
+      InputState.isComposing = false;
+      try { dom.typingInput.blur(); } catch (_) {}
+      focusTypingInput();
+    }
+    setTimeout(() => {
+      // IMEが確定文字を書き戻した場合の掃除
+      if (old && dom.typingInput.value === old) { dom.typingInput.value = ''; InputState.lastInputValue = ''; }
+    }, 0);
+  }
+  function setVirtualKeyboard(open) {
+    InputState.virtualKeyboardOpen = Boolean(open);
+    dom.virtualQwerty.classList.toggle('open', InputState.virtualKeyboardOpen);
+    dom.btnVkbdToggle.textContent = InputState.virtualKeyboardOpen ? '⌨️ 画面キー: ON' : '⌨️ 画面キー: OFF';
+    dom.btnVkbdToggle.classList.toggle('active-toggle', InputState.virtualKeyboardOpen);
+    dom.btnVkbdToggle.setAttribute('aria-pressed', String(InputState.virtualKeyboardOpen));
+    if (InputState.virtualKeyboardOpen) blurTypingInput();
+    updateVisualViewportLayout();
+  }
+  function applyInputMode(mode) {
+    if (!INPUT_MODES[mode]) mode = 'instant';
+    state.inputMode = mode;
+    dom.app.classList.remove('mode-instant', 'mode-enter', 'mode-kana');
+    dom.app.classList.add(`mode-${mode}`);
+    dom.modeBtns.forEach(b => b.classList.toggle('selected', b.dataset.mode === mode));
+    dom.typingInput.placeholder = INPUT_MODES[mode].placeholder;
+    // ローマ字モードは英字キーボードが出やすい email 指定、かなモードは通常テキスト
+    dom.typingInput.setAttribute('inputmode', mode === 'kana' ? 'text' : 'email');
+    if (mode !== 'instant' && InputState.virtualKeyboardOpen) setVirtualKeyboard(false);
+    try { localStorage.setItem(MODE_STORAGE_KEY, mode); } catch (_) {}
+  }
+
+  // =========================================================================
+  // 7. 画面・HUD
+  // =========================================================================
+  function showScreen(name) { Object.keys(screens).forEach(k => screens[k].classList.toggle('active', k === name)); }
+  function updateSoundButtons() {
+    dom.btnSoundTitle.textContent = sound.enabled ? '🔊 サウンド: ON' : '🔇 サウンド: OFF';
+    dom.btnSoundPlay.textContent = sound.enabled ? '🔊 ON' : '🔇 OFF';
+  }
+  function toggleSound() { sound.enabled = !sound.enabled; if (sound.enabled) sound.ensureContext(); updateSoundButtons(); }
+  function formatTime(ms) {
+    const t = Math.floor(ms / 1000);
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  }
+  function showImeToast() {
+    dom.imeToast.classList.add('visible');
+    clearTimeout(imeToastTimer);
+    imeToastTimer = setTimeout(() => dom.imeToast.classList.remove('visible'), 2600);
+  }
+  function triggerMissVisual() {
+    state.typing.missFlash = true;
+    dom.typingPanel.classList.remove('error-flash');
+    void dom.typingPanel.offsetWidth;
+    dom.typingPanel.classList.add('error-flash');
+    clearTimeout(errorFlashTimer);
+    errorFlashTimer = setTimeout(() => {
+      dom.typingPanel.classList.remove('error-flash');
+      if (!state.typing.inError) state.typing.missFlash = false;
+      renderTypingUI();
+    }, 260);
+  }
+  function triggerWordClearVisual() {
+    dom.typingPanel.classList.remove('word-clear-flash');
+    void dom.typingPanel.offsetWidth;
+    dom.typingPanel.classList.add('word-clear-flash');
+    clearTimeout(wordClearFlashTimer);
+    wordClearFlashTimer = setTimeout(() => dom.typingPanel.classList.remove('word-clear-flash'), 200);
+  }
+  function updateHud() {
+    const gs = state.gameState;
+    dom.hudScore.textContent = gs.score.toLocaleString();
+    dom.hudStage.textContent = `${state.progress.stageIdx + 1}/${STAGES.length}`;
+    const left = Math.max(0, TOTAL_BEARS - gs.defeatedCount);
+    dom.hudGoal.textContent = left === 1 && STAGES[state.progress.stageIdx].boss ? 'ヌシのみ' : `あと${left}頭`;
+    dom.hudCombo.textContent = String(gs.combo);
+    dom.hudCombo.classList.toggle('combo-hot', gs.combo >= 10);
+    dom.hudTime.textContent = formatTime(gs.elapsedMs);
+    const distPct = Math.max(0, Math.min(100, (state.bear.distance / state.bear.maxDistance) * 100));
+    dom.hudDistanceFill.style.width = `${distPct}%`;
+    let hearts = '';
+    for (let i = 0; i < gs.maxLife; i++) hearts += `<span class="heart${i >= gs.life ? ' lost' : ''}">❤️</span>`;
+    if (dom.hudLife.innerHTML !== hearts) dom.hudLife.innerHTML = hearts;
+  }
+
+  // =========================================================================
+  // 8. お題の出題（段ごとにシャッフルしたキューから重複なく出す）
+  // =========================================================================
+  function refillTierQueue(tier) {
+    const pool = [...WORD_TIERS[tier]];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    if (pool.length > 1 && pool[0].kana === state.lastWordKana) pool.push(pool.shift());
+    state.wordQueues[tier] = pool;
+  }
+  function currentTier() {
+    return DIFFICULTY_CONFIG[state.gameState.difficulty].tiers[state.progress.stageIdx];
+  }
+  function pickNextWord() {
+    const base = currentTier();
+    const isBoss = Boolean(STAGES[state.progress.stageIdx].boss);
+    // 基本は今の段、25%で1つ下の段（ボス戦は常に今の段）
+    const tier = (!isBoss && base > 1 && Math.random() < 0.25) ? base - 1 : base;
+    if (!state.wordQueues[tier] || state.wordQueues[tier].length === 0) refillTierQueue(tier);
+    const word = state.wordQueues[tier].shift();
+    state.lastWordKana = word.kana;
+
+    const tp = state.typing;
+    tp.currentWord = word;
+    tp.kanaTokens = tokenizeKana(word.kana);
+    tp.tokenIndex = 0;
+    tp.currentInputBuffer = '';
+    tp.typedRomajiHistory = '';
+    tp.missFlash = false;
+    tp.maxProgress = 0;
+    tp.inError = false;
+    tp.ready = false;
+    tp.kanaMatched = 0;
+    renderTypingUI();
+  }
+
+  function renderTypingUI() {
+    const tp = state.typing;
+    const mode = state.inputMode;
+    dom.wordKana.textContent = tp.currentWord.kana;
+    dom.wordDisplay.textContent = tp.currentWord.display;
+
+    let typed = '', current = '', rest = '';
+    if (mode === 'kana') {
+      const k = tp.kanaMatched;
+      typed = tp.currentWord.kana.slice(0, k);
+      current = tp.currentWord.kana.slice(k, k + 1);
+      rest = tp.currentWord.kana.slice(k + 1);
+    } else {
+      const remaining = buildRemainingGuide(tp);
+      typed = tp.typedRomajiHistory;
+      current = remaining.slice(0, 1);
+      rest = remaining.slice(1);
+    }
+    const spans = dom.romajiGuide.children;
+    spans[0].textContent = typed;
+    spans[1].textContent = current;
+    spans[1].className = tp.missFlash ? 'romaji-current miss' : 'romaji-current';
+    spans[2].textContent = rest;
+
+    const showReady = mode !== 'instant' && tp.ready;
+    dom.romajiGuide.classList.toggle('ready', showReady);
+    dom.enterHint.className = 'enter-hint';
+    if (mode === 'instant') {
+      dom.enterHint.textContent = '';
+    } else if (tp.ready) {
+      dom.enterHint.textContent = mode === 'kana' ? '✅ 確定（または🌰投げる）で大栗！' : '✅ Enter（または🌰投げる）で大栗！';
+      dom.enterHint.classList.add('ready');
+    } else if (tp.inError) {
+      dom.enterHint.textContent = '✖ 違う文字が入っています（消して直してね）';
+      dom.enterHint.classList.add('error');
+    } else {
+      dom.enterHint.textContent = INPUT_MODES[mode].hint;
+    }
+
+    for (const btn of dom.vkeys) btn.classList.toggle('next-hint', mode === 'instant' && btn.dataset.key === current);
+  }
+
+  // =========================================================================
+  // 9. ゲーム進行（ステージ・熊・栗）
+  // =========================================================================
+  function showBanner(text, sub, ms) {
+    state.stageEffects.bannerText = text;
+    state.stageEffects.bannerSub = sub || '';
+    state.stageEffects.bannerMs = ms;
+  }
+  function spawnBear(waitMs) {
+    const cfg = DIFFICULTY_CONFIG[state.gameState.difficulty];
+    const sIdx = state.progress.stageIdx;
+    const stage = STAGES[sIdx];
+    const tier = cfg.tiers[sIdx];
+    const isBoss = Boolean(stage.boss);
+    const hp = isBoss ? cfg.bossHp : Math.max(1, HP_BY_TIER[tier] + cfg.hpAdj);
+    let speed = cfg.baseSpeed * (1 + sIdx * cfg.stageSpeedUp) + state.progress.defeatedInStage * 0.3;
+    if (isBoss) speed *= 0.85;
+    state.bear = {
+      id: state.bear.id + 1, distance: 100, maxDistance: 100, hp, maxHp: hp, speed,
+      state: 'waiting', waitMs: waitMs || 600, knockbackTimerMs: 0, fleeTimerMs: 0, animTime: 0, isBoss
+    };
+  }
+  function startStage(idx, first) {
+    state.progress.stageIdx = idx;
+    state.progress.defeatedInStage = 0;
+    const st = STAGES[idx];
+    if (st.boss) showBanner('⚠ 森のヌシ 出現！', `最終ステージ「${st.name}」`, 2000);
+    else showBanner(`ステージ ${idx + 1}`, `${st.name}（熊 ${st.bears}頭）`, first ? 1600 : 1800);
+    sound.playStage();
+    spawnBear(first ? 1400 : 1700);
+    if (!first) { resetTypingField(); }
+    pickNextWord();
+    updateHud();
+  }
+  function onBearGone() {
+    const st = STAGES[state.progress.stageIdx];
+    if (state.progress.defeatedInStage >= st.bears) {
+      if (state.progress.stageIdx >= STAGES.length - 1) {
+        state.progress.cleared = true;
+        sound.playClear();
+        finishGameToResult(true);
+      } else {
+        startStage(state.progress.stageIdx + 1, false);
+      }
+    } else {
+      spawnBear(600);
+    }
+  }
+
+  function startNewGame() {
+    const diff = state.gameState.difficulty;
+    const cfg = DIFFICULTY_CONFIG[diff];
+    state.gameState = {
+      phase: 'playing', difficulty: diff, score: 0, defeatedCount: 0, combo: 0, maxCombo: 0,
+      life: cfg.life, maxLife: cfg.life, totalKeystrokes: 0, correctKeystrokes: 0, missCount: 0, elapsedMs: 0
+    };
+    state.progress = { stageIdx: 0, defeatedInStage: 0, cleared: false };
+    state.projectiles = [];
+    state.particles = [];
+    state.lastWordKana = '';
+    state.wordQueues = { 1: [], 2: [], 3: [], 4: [] };
+    state.stageEffects = { shakeMs: 0, shakePower: 0, hitStopMs: 0, throwAnimMs: 0, leafTime: 0, bannerMs: 0, bannerText: '', bannerSub: '' };
+    state.typing.wordLockMs = 0;
+
+    dom.typingInput.value = '';
+    InputState.lastInputValue = '';
+    InputState.isComposing = false;
+    InputState.lastHandledByKeydown = false;
+    dom.pauseModal.classList.remove('active');
+    dom.imeToast.classList.remove('visible');
+    dom.typingPanel.classList.remove('error-flash', 'word-clear-flash');
+
+    showScreen('play');
+    startStage(0, true);
+    updateVisualViewportLayout();
+    resizeCanvas();
+    focusTypingInput(); // ユーザー操作の中でフォーカス → スマホでキーボードが開く
+  }
+  function pauseGame() {
+    if (state.gameState.phase !== 'playing') return;
+    state.gameState.phase = 'paused';
+    blurTypingInput();
+    dom.pauseModal.classList.add('active');
+  }
+  function resumeGame() {
+    if (state.gameState.phase !== 'paused') return;
+    state.gameState.phase = 'playing';
+    dom.pauseModal.classList.remove('active');
+    state.typing.maxProgress = Math.max(state.typing.maxProgress, 0);
+    focusTypingInput();
+  }
+  function returnToTitle() {
+    state.gameState.phase = 'title';
+    blurTypingInput();
+    setVirtualKeyboard(false);
+    dom.pauseModal.classList.remove('active');
+    dom.imeToast.classList.remove('visible');
+    showScreen('title');
+  }
+
+  function finishGameToResult(cleared) {
+    state.gameState.phase = 'result';
+    blurTypingInput();
+    const gs = state.gameState;
+    const minutes = Math.max(gs.elapsedMs / 60000, 1 / 60);
+    const perMin = Math.round(gs.correctKeystrokes / minutes);
+    const accuracy = gs.totalKeystrokes > 0 ? Math.round((gs.correctKeystrokes / gs.totalKeystrokes) * 100) : 100;
+    const reached = state.progress.stageIdx + 1;
+
+    let rank = 'C', comment = '次はもっとたくさんの栗を当ててみよう！';
+    if (cleared && accuracy >= 95 && gs.life === gs.maxLife) { rank = 'S'; comment = 'ノーダメージ完全制覇！伝説の栗投げ名人！'; }
+    else if (cleared) { rank = 'A'; comment = '森のヌシを追い返した！森の平和は守られた！'; }
+    else if (reached >= 4) { rank = 'B'; comment = 'あと少しでヌシのところ！もう一息！'; }
+    else if (reached >= 2) { rank = 'C'; comment = 'いい調子！次はもっと奥の山へ進もう！'; }
+
+    dom.resTitle.textContent = cleared ? '🎉 ゲームクリア！' : '森の防衛 失敗…';
+    dom.resTitle.classList.toggle('clear', cleared);
+    dom.resRank.textContent = rank;
+    dom.resComment.textContent = comment;
+    dom.resScore.textContent = gs.score.toLocaleString();
+    dom.resStage.textContent = cleared ? 'クリア' : `${reached}/${STAGES.length}`;
+    dom.resDefeated.textContent = `${gs.defeatedCount} 頭`;
+    dom.resMaxCombo.textContent = String(gs.maxCombo);
+    dom.resAccuracy.textContent = `${accuracy}%`;
+    dom.resSpeed.textContent = String(perMin);
+    showScreen('result');
+  }
+
+  function throwChestnut(type, push) {
+    state.stageEffects.throwAnimMs = 200;
+    state.projectiles.push({ progress: 0, duration: type === 'big' ? 230 : 170, type, push: push || 0, targetBearId: state.bear.id });
+  }
+  function smallPush() { return state.inputMode === 'kana' ? 2.6 : 1.4; }
+
+  function spawnBurstParticles(x, y, color, count, labelText) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const sp = 70 + Math.random() * 140;
+      state.particles.push({ x, y, vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp - 40, life: 0, maxLife: 420 + Math.random() * 200, color, size: 4 + Math.random() * 5, text: null });
+    }
+    if (labelText) state.particles.push({ x, y: y - 24, vx: 0, vy: -55, life: 0, maxLife: 650, color, size: 20, text: labelText });
+  }
+
+  function getBearCanvasPosition() {
+    const w = dom.canvas.width, h = dom.canvas.height;
+    const ratio = 1 - Math.max(0, Math.min(1, state.bear.distance / state.bear.maxDistance));
+    const x = w * (0.72 - ratio * 0.28);
+    const y = h * (0.46 + ratio * 0.34);
+    let scale = Math.min(w, h) < 260 ? (0.34 + ratio * 0.68) : (0.42 + ratio * 0.92);
+    if (state.bear.isBoss) scale *= 1.3;
+    return { x, y, scale };
+  }
+
+  function onChestnutImpact(proj) {
+    const bear = state.bear;
+    if (proj.targetBearId !== bear.id || bear.state === 'fleeing') return;
+    const pos = getBearCanvasPosition();
+    const cfg = DIFFICULTY_CONFIG[state.gameState.difficulty];
+    if (proj.type === 'small') {
+      sound.playHit(false);
+      bear.distance = Math.min(bear.maxDistance, bear.distance + proj.push);
+      spawnBurstParticles(pos.x, pos.y - 30 * pos.scale, '#f7c548', 5, null);
+      return;
+    }
+    sound.playHit(true);
+    bear.hp = Math.max(0, bear.hp - 1);
+    state.stageEffects.hitStopMs = 45;
+    state.stageEffects.shakeMs = 180;
+    state.stageEffects.shakePower = 6;
+    const bonus = Math.round((100 + state.gameState.combo * 8) * cfg.scoreMult);
+    state.gameState.score += bonus;
+    if (bear.hp <= 0) {
+      bear.state = 'fleeing';
+      bear.fleeTimerMs = bear.isBoss ? 1300 : 820;
+      sound.playFlee();
+      const defeatBonus = Math.round((250 + state.gameState.defeatedCount * 40) * cfg.scoreMult * (bear.isBoss ? 4 : 1));
+      state.gameState.score += defeatBonus;
+      state.gameState.defeatedCount += 1;
+      state.progress.defeatedInStage += 1;
+      spawnBurstParticles(pos.x, pos.y - 40 * pos.scale, '#ffea70', bear.isBoss ? 30 : 16, bear.isBoss ? 'ヌシ撃退!!' : '撃退!!');
+    } else {
+      bear.state = 'hit';
+      bear.knockbackTimerMs = 340;
+      bear.distance = Math.min(bear.maxDistance, bear.distance + (bear.isBoss ? 16 : 24));
+      spawnBurstParticles(pos.x, pos.y - 35 * pos.scale, '#ff8d3b', 12, `HIT! +${bonus}`);
+    }
+    updateHud();
+  }
+
+  // 正解1文字ぶんの加点（全モード共通）
+  function addCorrect(count) {
+    const gs = state.gameState;
+    const cfg = DIFFICULTY_CONFIG[gs.difficulty];
+    for (let i = 0; i < count; i++) {
+      gs.correctKeystrokes += 1;
+      gs.totalKeystrokes += 1;
+      gs.combo += 1;
+      if (gs.combo > gs.maxCombo) gs.maxCombo = gs.combo;
+      gs.score += Math.round((10 + Math.min(gs.combo, 50)) * cfg.scoreMult);
+    }
+  }
+  function addMiss() {
+    const gs = state.gameState;
+    gs.missCount += 1;
+    gs.totalKeystrokes += 1;
+    gs.combo = 0;
+    sound.playMiss();
+    triggerMissVisual();
+  }
+  function completeWord() {
+    throwChestnut('big');
+    triggerWordClearVisual();
+    state.typing.wordLockMs = 150;
+    if (state.inputMode !== 'instant') resetTypingField();
+    pickNextWord();
+    updateHud();
+  }
+
+  // ---------- 即時モード：1打ごとに判定 ----------
+  function processTypedChar(ch) {
+    if (state.gameState.phase !== 'playing') return;
+    if (state.inputMode !== 'instant') return;
+    if (!/^[a-z\-']$/.test(ch)) return;
+    if (state.typing.wordLockMs > 0) return;
+    const result = evaluateOn(state.typing, ch);
+    if (result.matched) {
+      addCorrect(1);
+      sound.playType();
+      state.typing.missFlash = false;
+      if (result.completedWord) completeWord();
+      else { throwChestnut('small', smallPush()); renderTypingUI(); }
+    } else {
+      addMiss();
+      renderTypingUI();
+    }
+    updateHud();
+  }
+  function handleCharInput(ch) {
+    const n = normalizeSingleKey(ch);
+    if (/^[a-z\-']$/.test(n)) processTypedChar(n);
+  }
+
+  // ---------- Enter確定 / かなモード：入力欄全体を見て進み具合を出す ----------
+  function computeProgress(val) {
+    const tp = state.typing;
+    const word = tp.currentWord;
+    const trimmed = (val || '').replace(/[\s　]/g, '');
+    if (state.inputMode === 'kana') {
+      const h = katakanaToHiragana(trimmed).replace(/[－‐‑–—―-]/g, 'ー');
+      let k = 0;
+      while (k < h.length && k < word.kana.length && h[k] === word.kana[k]) k++;
+      const complete = h === word.kana || trimmed === word.display;
+      return { complete, error: !complete && k < h.length, progress: complete ? word.kana.length : k, kanaMatched: complete ? word.kana.length : k };
+    }
+    if (trimmed && trimmed === word.display) {
+      const full = newTypingCursor(tp.kanaTokens);
+      full.tokenIndex = tp.kanaTokens.length;
+      full.typedRomajiHistory = fullDefaultRomaji(tp.kanaTokens);
+      return { complete: true, error: false, progress: full.typedRomajiHistory.length, cursor: full };
+    }
+    const r = matchRomajiString(tp.kanaTokens, normalizeInputToRomajiChars(trimmed));
+    return { complete: r.complete, error: r.error, progress: r.matched, cursor: r.tp };
+  }
+
+  function applyProgress(res, countLiveMiss) {
+    const tp = state.typing;
+    if (state.inputMode === 'kana') {
+      tp.kanaMatched = res.kanaMatched;
+    } else {
+      tp.tokenIndex = res.cursor.tokenIndex;
+      tp.currentInputBuffer = res.cursor.currentInputBuffer;
+      tp.typedRomajiHistory = res.cursor.typedRomajiHistory;
+    }
+    const gain = res.progress - tp.maxProgress;
+    if (gain > 0) {
+      addCorrect(gain);
+      tp.maxProgress = res.progress;
+      sound.playType();
+      for (let i = 0; i < Math.min(gain, 3); i++) throwChestnut('small', smallPush() * gain / Math.min(gain, 3));
+    }
+    // ローマ字はその場でミス計上。かなはトグル入力の途中経過を誤検出しないよう確定時のみ計上
+    if (res.error && !tp.inError && countLiveMiss && state.inputMode !== 'kana') addMiss();
+    tp.inError = res.error;
+    tp.missFlash = res.error;
+    tp.ready = res.complete;
+    renderTypingUI();
+    updateHud();
+  }
+
+  function handleLiveInput() {
+    if (state.gameState.phase !== 'playing' || state.inputMode === 'instant') return;
+    applyProgress(computeProgress(dom.typingInput.value), true);
+  }
+
+  function submitAnswer() {
+    if (state.gameState.phase !== 'playing' || state.inputMode === 'instant') return;
+    if (state.typing.wordLockMs > 0) return;
+    const val = dom.typingInput.value;
+    if (!val.replace(/[\s　]/g, '')) return;
+    const res = computeProgress(val);
+    applyProgress(res, false);
+    if (res.complete) {
+      completeWord();
+    } else {
+      addMiss();
+      resetTypingField();
+      const tp = state.typing;
+      tp.tokenIndex = 0; tp.currentInputBuffer = ''; tp.typedRomajiHistory = '';
+      tp.kanaMatched = 0; tp.inError = false; tp.ready = false;
+      renderTypingUI();
+      updateHud();
+    }
+  }
+
+  // =========================================================================
+  // 10. メインループ
+  // =========================================================================
+  let lastFrameTime = performance.now();
+  function update(dtMs) {
+    if (state.gameState.phase !== 'playing') return;
+    const fx = state.stageEffects;
+    state.gameState.elapsedMs += dtMs;
+    fx.leafTime += dtMs;
+    if (state.typing.wordLockMs > 0) state.typing.wordLockMs = Math.max(0, state.typing.wordLockMs - dtMs);
+    if (fx.shakeMs > 0) fx.shakeMs = Math.max(0, fx.shakeMs - dtMs);
+    if (fx.throwAnimMs > 0) fx.throwAnimMs = Math.max(0, fx.throwAnimMs - dtMs);
+    if (fx.bannerMs > 0) fx.bannerMs = Math.max(0, fx.bannerMs - dtMs);
+
+    if (fx.hitStopMs > 0) {
+      fx.hitStopMs = Math.max(0, fx.hitStopMs - dtMs);
+    } else {
+      const bear = state.bear;
+      bear.animTime += dtMs;
+      const dtSec = dtMs / 1000;
+      if (bear.state === 'waiting') {
+        bear.waitMs -= dtMs;
+        if (bear.waitMs <= 0) bear.state = 'approaching';
+      } else if (bear.state === 'approaching') {
+        bear.distance -= bear.speed * dtSec;
+        if (bear.distance <= 0) {
+          bear.distance = 0;
+          sound.playBearAttack();
+          state.gameState.life = Math.max(0, state.gameState.life - 1);
+          state.gameState.combo = 0;
+          fx.shakeMs = 380; fx.shakePower = 12;
+          const pos = getBearCanvasPosition();
+          spawnBurstParticles(pos.x, pos.y - 30 * pos.scale, '#ff453a', 14, 'ガオー!!');
+          updateHud();
+          if (state.gameState.life <= 0) { finishGameToResult(false); return; }
+          bear.distance = 52; bear.state = 'hit'; bear.knockbackTimerMs = 450;
+        }
+      } else if (bear.state === 'hit') {
+        bear.knockbackTimerMs -= dtMs;
+        bear.distance = Math.min(bear.maxDistance, bear.distance + 12 * dtSec);
+        if (bear.knockbackTimerMs <= 0) bear.state = 'approaching';
+      } else if (bear.state === 'fleeing') {
+        bear.fleeTimerMs -= dtMs;
+        bear.distance = Math.min(bear.maxDistance + 18, bear.distance + 48 * dtSec);
+        if (bear.fleeTimerMs <= 0) { onBearGone(); if (state.gameState.phase !== 'playing') return; }
+      }
+    }
+
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.progress += dtMs / p.duration;
+      if (p.progress >= 1) { onChestnutImpact(p); state.projectiles.splice(i, 1); }
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      const dtSec = dtMs / 1000;
+      pt.life += dtMs;
+      pt.x += pt.vx * dtSec; pt.y += pt.vy * dtSec;
+      if (!pt.text) pt.vy += 260 * dtSec;
+      if (pt.life >= pt.maxLife) state.particles.splice(i, 1);
+    }
+    updateHud();
+  }
+
+  // =========================================================================
+  // 11. Canvas描画
+  // =========================================================================
+  function resizeCanvas() {
+    const rect = dom.stageWrap.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) { dom.canvas.width = Math.floor(rect.width); dom.canvas.height = Math.floor(rect.height); }
+  }
+  function drawForestBackground(w, h) {
+    const night = state.progress.stageIdx >= 3; // ステージ4以降は夜の森
+    const sky = ctx2d.createLinearGradient(0, 0, 0, h * 0.46);
+    sky.addColorStop(0, night ? '#1d2c4a' : '#4f865d');
+    sky.addColorStop(1, night ? '#4b5f7a' : '#98c793');
+    ctx2d.fillStyle = sky;
+    ctx2d.fillRect(0, 0, w, h * 0.48);
+    if (night) {
+      ctx2d.fillStyle = '#fff6cf';
+      ctx2d.beginPath(); ctx2d.arc(w * 0.82, h * 0.12, Math.min(w, h) * 0.06, 0, Math.PI * 2); ctx2d.fill();
+    }
+    ctx2d.fillStyle = night ? '#22382f' : '#33613e';
+    for (let x = -20; x < w + 60; x += 64) {
+      ctx2d.beginPath(); ctx2d.moveTo(x, h * 0.46); ctx2d.lineTo(x + 32, h * 0.14); ctx2d.lineTo(x + 64, h * 0.46); ctx2d.closePath(); ctx2d.fill();
+    }
+    const ground = ctx2d.createLinearGradient(0, h * 0.46, 0, h);
+    ground.addColorStop(0, night ? '#3d5a36' : '#5a8044');
+    ground.addColorStop(1, night ? '#1f331c' : '#314d26');
+    ctx2d.fillStyle = ground;
+    ctx2d.fillRect(0, h * 0.46, w, h * 0.54);
+    ctx2d.fillStyle = night ? '#7d6748' : '#a38258';
+    ctx2d.beginPath(); ctx2d.moveTo(w * 0.67, h * 0.46); ctx2d.lineTo(w * 0.77, h * 0.46); ctx2d.lineTo(w * 0.62, h); ctx2d.lineTo(w * 0.24, h); ctx2d.closePath(); ctx2d.fill();
+    const drawTree = (tx, s) => {
+      ctx2d.fillStyle = '#4e311a';
+      ctx2d.fillRect(tx - 14 * s, h * 0.22, 28 * s, h * 0.42);
+      ctx2d.fillStyle = night ? '#1b3a24' : '#254c2e';
+      ctx2d.beginPath();
+      ctx2d.arc(tx, h * 0.2, 46 * s, 0, Math.PI * 2);
+      ctx2d.arc(tx - 26 * s, h * 0.27, 34 * s, 0, Math.PI * 2);
+      ctx2d.arc(tx + 26 * s, h * 0.27, 34 * s, 0, Math.PI * 2);
+      ctx2d.fill();
+    };
+    const tf = Math.min(1, h / 280);
+    drawTree(w * 0.08, 1.15 * tf); drawTree(w * 0.91, 1.1 * tf); drawTree(w * 0.22, 0.75 * tf); drawTree(w * 0.84, 0.72 * tf);
+    ctx2d.strokeStyle = '#6e4523'; ctx2d.lineWidth = 6;
+    ctx2d.beginPath(); ctx2d.moveTo(w * 0.18, h * 0.88); ctx2d.lineTo(w * 0.68, h * 0.88); ctx2d.stroke();
+    const t = state.stageEffects.leafTime * 0.001;
+    ctx2d.fillStyle = '#d96b27';
+    for (let i = 0; i < 6; i++) {
+      const lx = ((i * 193 + t * (28 + i * 5)) % (w + 40)) - 20;
+      const ly = ((i * 87 + t * 22 + Math.sin(t * 2 + i) * 18) % (h * 0.8));
+      ctx2d.save(); ctx2d.translate(lx, ly); ctx2d.rotate(t * 1.6 + i);
+      ctx2d.beginPath(); ctx2d.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx2d.fill(); ctx2d.restore();
+    }
+  }
+  function drawBear() {
+    const bear = state.bear;
+    const { x, y, scale } = getBearCanvasPosition();
+    ctx2d.save();
+    ctx2d.translate(x, y);
+    ctx2d.scale(scale, scale);
+    ctx2d.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx2d.beginPath(); ctx2d.ellipse(0, 2, 46, 12, 0, 0, Math.PI * 2); ctx2d.fill();
+
+    const moving = bear.state === 'approaching';
+    const bob = bear.state === 'hit' ? -6 : (moving ? Math.abs(Math.sin(bear.animTime * 0.012)) * -7 : 0);
+    const tilt = bear.state === 'hit' ? -0.14 : bear.state === 'fleeing' ? 0.16 : (moving ? Math.sin(bear.animTime * 0.012) * 0.05 : 0);
+    ctx2d.save();
+    ctx2d.translate(0, bob);
+    ctx2d.rotate(tilt);
+    if (bear.state === 'fleeing') ctx2d.globalAlpha = Math.max(0.25, bear.fleeTimerMs / (bear.isBoss ? 1300 : 820));
+
+    const fur = bear.isBoss ? '#26201c' : '#1b1b22';
+    ctx2d.fillStyle = fur;
+    ctx2d.beginPath(); ctx2d.ellipse(0, -34, 42, 36, 0, 0, Math.PI * 2); ctx2d.fill();
+    const legSwing = moving ? Math.sin(bear.animTime * 0.014) * 8 : 0;
+    ctx2d.fillStyle = '#14141a';
+    ctx2d.beginPath();
+    ctx2d.ellipse(-20, -4 + legSwing * 0.5, 13, 9, 0, 0, Math.PI * 2);
+    ctx2d.ellipse(20, -4 - legSwing * 0.5, 13, 9, 0, 0, Math.PI * 2);
+    ctx2d.fill();
+    if (bear.state !== 'fleeing') {
+      ctx2d.fillStyle = bear.isBoss ? '#ffd65c' : '#f8f2dc';
+      ctx2d.beginPath(); ctx2d.moveTo(-24, -36); ctx2d.quadraticCurveTo(0, -12, 24, -36); ctx2d.quadraticCurveTo(0, -24, -24, -36); ctx2d.fill();
+    }
+    ctx2d.fillStyle = fur;
+    ctx2d.beginPath(); ctx2d.arc(-25, -84, 12, 0, Math.PI * 2); ctx2d.arc(25, -84, 12, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.fillStyle = '#5c463c';
+    ctx2d.beginPath(); ctx2d.arc(-25, -84, 6, 0, Math.PI * 2); ctx2d.arc(25, -84, 6, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.fillStyle = fur;
+    ctx2d.beginPath(); ctx2d.arc(0, -64, 29, 0, Math.PI * 2); ctx2d.fill();
+    if (bear.state !== 'fleeing') {
+      ctx2d.fillStyle = '#7c6250';
+      ctx2d.beginPath(); ctx2d.ellipse(0, -56, 13, 10, 0, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = '#111';
+      ctx2d.beginPath(); ctx2d.ellipse(0, -60, 6, 4, 0, 0, Math.PI * 2); ctx2d.fill();
+      if (bear.state === 'hit') {
+        ctx2d.strokeStyle = '#fff'; ctx2d.lineWidth = 2.6;
+        ctx2d.beginPath();
+        ctx2d.moveTo(-15, -72); ctx2d.lineTo(-8, -68); ctx2d.lineTo(-15, -64);
+        ctx2d.moveTo(15, -72); ctx2d.lineTo(8, -68); ctx2d.lineTo(15, -64);
+        ctx2d.stroke();
+      } else {
+        ctx2d.fillStyle = bear.isBoss ? '#ffcf3a' : '#fff';
+        ctx2d.beginPath(); ctx2d.arc(-11, -69, 3.6, 0, Math.PI * 2); ctx2d.arc(11, -69, 3.6, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.fillStyle = '#111';
+        ctx2d.beginPath(); ctx2d.arc(-11, -69, 2, 0, Math.PI * 2); ctx2d.arc(11, -69, 2, 0, Math.PI * 2); ctx2d.fill();
+      }
+    }
+    ctx2d.restore();
+
+    if (bear.state !== 'fleeing') {
+      const barW = 76, barH = 10;
+      ctx2d.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx2d.fillRect(-barW / 2 - 2, -114, barW + 4, barH + 4);
+      ctx2d.fillStyle = '#444';
+      ctx2d.fillRect(-barW / 2, -112, barW, barH);
+      const r = bear.hp / bear.maxHp;
+      ctx2d.fillStyle = r > 0.4 ? '#f59f27' : '#e3412b';
+      ctx2d.fillRect(-barW / 2, -112, barW * r, barH);
+      ctx2d.fillStyle = '#fff';
+      ctx2d.font = 'bold 13px sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText(`${bear.isBoss ? '👑森のヌシ ' : ''}🌰 あと ${bear.hp} 個`, 0, -120);
+    }
+    ctx2d.restore();
+  }
+  function drawPlayerBasket(w, h) {
+    const bs = Math.min(1, h / 220);
+    const recoil = state.stageEffects.throwAnimMs > 0 ? Math.sin((state.stageEffects.throwAnimMs / 200) * Math.PI) * -10 : 0;
+    ctx2d.save();
+    ctx2d.translate(w * 0.14, h * 0.87 + recoil);
+    ctx2d.scale(bs, bs);
+    ctx2d.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx2d.beginPath(); ctx2d.ellipse(0, 20, 44, 10, 0, 0, Math.PI * 2); ctx2d.fill();
+    [[-16, -8], [0, -13], [16, -7], [-8, -2], [10, -2]].forEach(([cx, cy]) => {
+      ctx2d.fillStyle = '#7c3412';
+      ctx2d.beginPath(); ctx2d.arc(cx, cy, 10, 0, Math.PI * 2); ctx2d.fill();
+    });
+    ctx2d.fillStyle = '#b5743f'; ctx2d.strokeStyle = '#663c1b'; ctx2d.lineWidth = 3;
+    ctx2d.beginPath(); ctx2d.moveTo(-36, -4); ctx2d.lineTo(36, -4); ctx2d.lineTo(26, 22); ctx2d.lineTo(-26, 22); ctx2d.closePath(); ctx2d.fill(); ctx2d.stroke();
+    ctx2d.restore();
+  }
+  function drawProjectiles(w, h) {
+    const sx = w * 0.15, sy = h * 0.82;
+    const target = getBearCanvasPosition();
+    const tx = target.x, ty = target.y - 45 * target.scale;
+    for (const p of state.projectiles) {
+      const t = Math.min(1, p.progress);
+      const px = sx + (tx - sx) * t;
+      const arc = Math.min(h * 0.45, p.type === 'big' ? 140 : 95);
+      const py = sy + (ty - sy) * t - Math.sin(t * Math.PI) * arc;
+      const radius = (p.type === 'big' ? 16 : 9) * (1 - t * 0.25);
+      ctx2d.save(); ctx2d.translate(px, py); ctx2d.rotate(t * 14);
+      if (p.type === 'big') { ctx2d.fillStyle = 'rgba(255, 205, 70, 0.45)'; ctx2d.beginPath(); ctx2d.arc(0, 0, radius * 1.45, 0, Math.PI * 2); ctx2d.fill(); }
+      ctx2d.fillStyle = '#8b3e16'; ctx2d.beginPath(); ctx2d.arc(0, 0, radius, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = '#d9b382'; ctx2d.beginPath(); ctx2d.ellipse(0, radius * 0.45, radius * 0.65, radius * 0.3, 0, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.restore();
+    }
+  }
+  function drawParticles() {
+    for (const pt of state.particles) {
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.max(0, 1 - pt.life / pt.maxLife);
+      if (pt.text) {
+        ctx2d.fillStyle = pt.color; ctx2d.strokeStyle = '#331d0c'; ctx2d.lineWidth = 4;
+        ctx2d.font = `900 ${pt.size}px sans-serif`; ctx2d.textAlign = 'center';
+        ctx2d.strokeText(pt.text, pt.x, pt.y); ctx2d.fillText(pt.text, pt.x, pt.y);
+      } else {
+        ctx2d.fillStyle = pt.color; ctx2d.beginPath(); ctx2d.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx2d.fill();
+      }
+      ctx2d.restore();
+    }
+  }
+  function drawBanner(w, h) {
+    const fx = state.stageEffects;
+    if (fx.bannerMs <= 0) return;
+    const alpha = Math.min(1, fx.bannerMs / 400);
+    const big = Math.max(18, Math.min(42, w * 0.06));
+    ctx2d.save();
+    ctx2d.globalAlpha = alpha;
+    ctx2d.fillStyle = 'rgba(20, 12, 4, 0.62)';
+    ctx2d.fillRect(0, h * 0.5 - big * 1.3, w, big * 2.6);
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillStyle = '#ffe08a';
+    ctx2d.font = `900 ${big}px sans-serif`;
+    ctx2d.fillText(fx.bannerText, w / 2, h * 0.5 - big * 0.35);
+    ctx2d.fillStyle = '#fff';
+    ctx2d.font = `800 ${Math.round(big * 0.45)}px sans-serif`;
+    ctx2d.fillText(fx.bannerSub, w / 2, h * 0.5 + big * 0.65);
+    ctx2d.restore();
+  }
+  function renderStage() {
+    const w = dom.canvas.width, h = dom.canvas.height;
+    if (w === 0 || h === 0) return;
+    ctx2d.save();
+    if (state.stageEffects.shakeMs > 0) {
+      const amp = state.stageEffects.shakePower * (state.stageEffects.shakeMs / 380);
+      ctx2d.translate((Math.random() - 0.5) * amp * 2, (Math.random() - 0.5) * amp * 2);
+    }
+    drawForestBackground(w, h);
+    drawBear();
+    drawPlayerBasket(w, h);
+    drawProjectiles(w, h);
+    drawParticles();
+    drawBanner(w, h);
+    ctx2d.restore();
+  }
+  function gameLoop(now) {
+    const dt = Math.min(Math.max(now - lastFrameTime, 0), 100);
+    lastFrameTime = now;
+    update(dt);
+    if (state.gameState.phase === 'playing' || state.gameState.phase === 'paused') renderStage();
+    requestAnimationFrame(gameLoop);
+  }
+
+  // =========================================================================
+  // 12. 入力イベント
+  // =========================================================================
+  // --- 即時モード用（v2と同じ差分抽出方式） ---
+  function consumeInputDelta(currentVal, allowPartialAsciiWhileComposing) {
+    const prevVal = InputState.lastInputValue;
+    if (currentVal === prevVal) return;
+    let addedRaw = '';
+    if (currentVal.startsWith(prevVal)) {
+      addedRaw = currentVal.slice(prevVal.length);
+    } else if (prevVal.startsWith(currentVal)) {
+      InputState.lastInputValue = currentVal;
+      return;
+    } else {
+      const pr = normalizeInputToRomajiChars(prevVal);
+      const cr = normalizeInputToRomajiChars(currentVal);
+      if (cr.startsWith(pr)) {
+        for (const ch of cr.slice(pr.length)) processTypedChar(ch);
+        InputState.lastInputValue = currentVal;
+        return;
+      }
+      addedRaw = currentVal;
+    }
+    if (!addedRaw) return;
+    if (allowPartialAsciiWhileComposing) {
+      const m = addedRaw.match(/[a-zA-Zａ-ｚＡ-Ｚ\-－'’]+/g);
+      if (m) { for (const ch of normalizeInputToRomajiChars(m.join(''))) processTypedChar(ch); InputState.lastInputValue = currentVal; }
+    } else {
+      for (const ch of normalizeInputToRomajiChars(addedRaw)) processTypedChar(ch);
+      InputState.lastInputValue = currentVal;
+    }
+  }
+
+  dom.typingInput.addEventListener('compositionstart', () => {
+    InputState.isComposing = true;
+    if (state.gameState.phase === 'playing' && state.inputMode === 'instant' && !InputState.isMobileLayout) showImeToast();
+  });
+  dom.typingInput.addEventListener('compositionupdate', () => { InputState.isComposing = true; });
+  dom.typingInput.addEventListener('compositionend', () => {
+    InputState.isComposing = false;
+    if (state.gameState.phase !== 'playing') { dom.typingInput.value = ''; InputState.lastInputValue = ''; return; }
+    if (state.inputMode === 'instant') {
+      const val = dom.typingInput.value;
+      if (val) consumeInputDelta(val, false);
+      dom.typingInput.value = '';
+      InputState.lastInputValue = '';
+      return;
+    }
+    // Enter/かなモード：確定した時点で正解なら自動で投げる
+    // （ローマ字モードは日本語IMEで確定した＝かなが入っている場合のみ）
+    handleLiveInput();
+    const val = dom.typingInput.value;
+    if (state.typing.ready && (state.inputMode === 'kana' || /[^\x00-\x7F]/.test(val))) {
+      setTimeout(() => { if (state.typing.ready) submitAnswer(); }, 0);
+    }
+  });
+  dom.typingInput.addEventListener('input', (e) => {
+    if (state.gameState.phase !== 'playing') { dom.typingInput.value = ''; InputState.lastInputValue = ''; return; }
+    if (state.inputMode !== 'instant') { handleLiveInput(); return; }
+    const now = performance.now();
+    if (InputState.lastHandledByKeydown && (now - InputState.lastKeyTime) < 50) {
+      InputState.lastHandledByKeydown = false;
+      dom.typingInput.value = '';
+      InputState.lastInputValue = '';
+      return;
+    }
+    const composing = Boolean(e.isComposing || InputState.isComposing);
+    const val = dom.typingInput.value;
+    if (composing) consumeInputDelta(val, true);
+    else { consumeInputDelta(val, false); dom.typingInput.value = ''; InputState.lastInputValue = ''; }
+  });
+  // スマホの「改行/Go/確定」キーはフォーム送信として受ける
+  dom.typingForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (state.inputMode === 'instant') { dom.typingInput.value = ''; InputState.lastInputValue = ''; return; }
+    submitAnswer();
+  });
+  // 🌰投げるボタン：押してもキーボードが閉じないよう pointerdown で処理
+  dom.btnThrow.addEventListener('pointerdown', (e) => { e.preventDefault(); sound.ensureContext(); submitAnswer(); });
+  dom.btnThrow.addEventListener('click', (e) => e.preventDefault());
+
+  // --- タイトル画面の選択 ---
+  dom.diffBtns.forEach(btn => btn.addEventListener('click', () => {
+    dom.diffBtns.forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.gameState.difficulty = btn.dataset.diff;
+  }));
+  dom.modeBtns.forEach(btn => btn.addEventListener('click', () => applyInputMode(btn.dataset.mode)));
+
+  dom.btnStart.addEventListener('click', () => { sound.ensureContext(); startNewGame(); });
+  dom.btnSoundTitle.addEventListener('click', toggleSound);
+  dom.btnSoundPlay.addEventListener('click', toggleSound);
+  dom.btnPause.addEventListener('click', pauseGame);
+  dom.btnResume.addEventListener('click', resumeGame);
+  dom.btnRestartPause.addEventListener('click', startNewGame);
+  dom.btnToTitlePause.addEventListener('click', returnToTitle);
+  dom.btnRetry.addEventListener('click', startNewGame);
+  dom.btnToTitleResult.addEventListener('click', returnToTitle);
+  dom.btnVkbdToggle.addEventListener('click', () => setVirtualKeyboard(!InputState.virtualKeyboardOpen));
+  dom.btnFocusKbd.addEventListener('click', () => { if (InputState.virtualKeyboardOpen) setVirtualKeyboard(false); focusTypingInput(); });
+  dom.typingInput.addEventListener('pointerdown', () => { if (InputState.virtualKeyboardOpen) setVirtualKeyboard(false); });
+
+  const refocusHandler = (e) => {
+    if (state.gameState.phase !== 'playing') return;
+    if (e.target.closest('button') || e.target.closest('#virtual-qwerty')) return;
+    if (InputState.virtualKeyboardOpen) return;
+    focusTypingInput();
+  };
+  dom.stageWrap.addEventListener('click', refocusHandler);
+  dom.typingPanel.addEventListener('click', refocusHandler);
+
+  dom.virtualQwerty.addEventListener('pointerdown', (e) => {
+    const keyBtn = e.target.closest('.vkey');
+    if (!keyBtn) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    keyBtn.classList.add('pressed');
+    setTimeout(() => keyBtn.classList.remove('pressed'), 100);
+    sound.ensureContext();
+    handleCharInput(keyBtn.dataset.key);
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      if (state.gameState.phase === 'playing' || state.gameState.phase === 'paused') { resizeCanvas(); renderStage(); }
+    }).observe(dom.stageWrap);
+  }
+  window.addEventListener('resize', updateVisualViewportLayout);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateVisualViewportLayout);
+    window.visualViewport.addEventListener('scroll', updateVisualViewportLayout);
+  }
+
+  // --- 物理キーボード ---
+  window.addEventListener('keydown', (e) => {
+    const phase = state.gameState.phase;
+    if (phase === 'title') {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.isComposing) { e.preventDefault(); sound.ensureContext(); startNewGame(); }
+      return;
+    }
+    if (phase === 'paused') { if (e.key === 'Escape') { e.preventDefault(); resumeGame(); } return; }
+    if (phase === 'result') { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); startNewGame(); } return; }
+    if (phase !== 'playing') return;
+
+    if (e.key === 'Escape') { e.preventDefault(); pauseGame(); return; }
+
+    // Enter/かなモード：入力欄に任せる。フォーカスが外れていたら戻す
+    if (state.inputMode !== 'instant') {
+      if (document.activeElement !== dom.typingInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); return; }
+        if (e.key.length === 1) {
+          e.preventDefault();
+          focusTypingInput();
+          dom.typingInput.value += e.key;
+          handleLiveInput();
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'Unidentified' || e.keyCode === 229) return;
+    if (e.isComposing || e.key === 'Process') {
+      if (document.activeElement !== dom.typingInput && !InputState.isMobileLayout) showImeToast();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.length !== 1) return;
+    const n = normalizeSingleKey(e.key);
+    if (/^[a-z\-']$/.test(n)) {
+      e.preventDefault();
+      InputState.lastHandledByKeydown = true;
+      InputState.lastKeyTime = performance.now();
+      processTypedChar(n);
+    } else if (/[^\x20-\x7E]/.test(e.key) && !InputState.isMobileLayout) {
+      e.preventDefault();
+      showImeToast();
+    }
+  });
+
+  // 起動
+  detectMobileLayout();
+  let savedMode = null;
+  try { savedMode = localStorage.getItem(MODE_STORAGE_KEY); } catch (_) {}
+  applyInputMode(savedMode || (InputState.isMobileLayout ? 'enter' : 'instant'));
+  updateSoundButtons();
+  updateVisualViewportLayout();
+  requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
